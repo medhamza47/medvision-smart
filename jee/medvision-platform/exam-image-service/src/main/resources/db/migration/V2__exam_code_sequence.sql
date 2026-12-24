@@ -1,0 +1,1 @@
+CREATE SEQUENCE exam_code_seq START 1;

@@ -1,0 +1,78 @@
+@startuml classes_exam_image
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+title exam-image-service — Diagramme de classes (exam_db)
+
+enum ExamStatus { IMPORTED\nSEGMENTING\nSEGMENTED\nIN_REVIEW\nVALIDATED\nREJECTED }
+enum ReferenceCategory { BENIGN\nMALIGNANT\nNORMAL }
+enum ExamSource { UPLOAD\nBUSI_IMPORT }
+enum Modality { ULTRASOUND }
+
+class Exam <<Entity>> {
+  - id : UUID
+  - code : String {unique}
+  - pseudoPatientCode : String
+  - referenceCategory : ReferenceCategory [0..1]
+  - modality : Modality
+  - acquisitionDate : LocalDate
+  - status : ExamStatus
+  - source : ExamSource
+  - autoSegment : boolean
+  - createdBy : String
+  - createdAt : Instant
+  - updatedAt : Instant
+  - version : long
+  + changeStatus(to : ExamStatus, reason : String, eventId : UUID) : void
+  + canBeSegmented() : boolean
+}
+class ExamImage <<Entity>> {
+  - id : UUID
+  - objectKey : String
+  - contentType : String
+  - width : int
+  - height : int
+  - sizeBytes : long
+  - sha256 : String {unique}
+  - uploadedAt : Instant
+}
+class ReferenceMask <<Entity>> {
+  - id : UUID
+  - objectKey : String
+  - lesionRatio : double
+  - componentCount : int
+  - createdAt : Instant
+}
+class ExamStatusHistory <<Entity>> {
+  - id : Long
+  - fromStatus : ExamStatus
+  - toStatus : ExamStatus
+  - reason : String
+  - eventId : UUID [0..1]
+  - changedAt : Instant
+}
+class OutboxEvent <<Entity>> {
+  - id : UUID
+  - aggregateType : String
+  - aggregateId : UUID
+  - eventType : String
+  - routingKey : String
+  - payload : JSON
+  - createdAt : Instant
+  - publishedAt : Instant [0..1]
+}
+class ProcessedEvent <<Entity>> {
+  - eventId : UUID
+  - consumer : String
+  - processedAt : Instant
+}
+
+Exam "1" *-- "1" ExamImage : image
+Exam "1" *-- "0..1" ReferenceMask : referenceMask
+Exam "1" *-- "0..*" ExamStatusHistory : history
+Exam ..> ExamStatus
+Exam ..> ReferenceCategory
+Exam ..> ExamSource
+Exam ..> Modality
+@enduml

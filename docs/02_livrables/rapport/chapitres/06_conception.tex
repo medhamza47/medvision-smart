@@ -1,0 +1,119 @@
+\chapter{Conception détaillée (Sprint 2)}\label{ch:conception}
+
+Ce chapitre présente la modélisation fonctionnelle, comportementale et structurelle. Les sources sont dans \texttt{docs/01\_conception/sprint2\_conception\_detaillee/} : fichiers BPMN (ouvrables sur bpmn.io), diagrammes PlantUML, scripts SQL Flyway et document de conception.
+
+\section{Processus métiers (BPMN 2.0)}
+Trois processus principaux sont modélisés, avec une \emph{lane} par acteur et par microservice, ce qui rend visible l'intervention de chaque service (tâche T2.3) :
+\begin{itemize}
+  \item \textbf{P1 --- Import d'un examen} : dépôt, validation, détection de doublon, stockage, publication de \texttt{exam.imported} ;
+  \item \textbf{P2 --- Segmentation comparative} : création du job, vérification de l'examen, prédiction U-Net puis U-Net++, gestion de l'indisponibilité de l'IA, calcul des métriques, création de la tâche de revue ;
+  \item \textbf{P3 --- Revue experte} : prise en charge, comparaison, décision (valider, corriger, rejeter), audit et mise à jour des statuts.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\imageouCadre{figures/bpmn/P2_segmentation_comparative.png}{\linewidth}{Exporter depuis bpmn.io : docs/01\_conception/sprint2\_conception\_detaillee/bpmn/P2\_segmentation\_comparative.bpmn}
+\caption{Processus BPMN P2 --- segmentation comparative}\label{fig:bpmn2}
+\end{figure}
+
+\section{Cas d'utilisation}
+Le diagramme global (figure~\ref{fig:ucglobal}) recense seize cas d'utilisation. Les plus importants sont l'import d'un examen (UC2), la segmentation comparative (UC5) et la décision sur un masque (UC10), étendue par la correction (UC11).
+
+\begin{figure}[H]
+\centering
+\imageouCadre{figures/uml/uc_global.png}{0.95\linewidth}{Rendre docs/01\_conception/sprint2\_conception\_detaillee/uml/uc\_global.puml (PlantUML)}
+\caption{Diagramme global des cas d'utilisation}\label{fig:ucglobal}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Description textuelle de UC5 --- Lancer une segmentation comparative}\label{tab:uc5}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Acteur & Opérateur (ou radiologue, data scientist) \\
+Préconditions & Examen \texttt{IMPORTED}, \texttt{SEGMENTED} ou \texttt{VALIDATED} ; ai-inference démarré \\
+Scénario nominal & 1.~Demande \texttt{POST /api/predictions}. 2.~Création du job et vérification de l'examen (Feign). 3.~Publication de \texttt{segmentation.requested}. 4.~Pour chaque modèle : lecture de l'image, appel \texttt{/predict}, stockage du masque, calcul des métriques. 5.~Dice inter-modèles. 6.~Job \texttt{COMPLETED}, réponse 201. 7.~Publication de \texttt{segmentation.completed}. \\
+Exceptions & Examen inconnu (404) ; job déjà en cours (409) ; IA indisponible : job \texttt{FAILED}, 503, \texttt{segmentation.failed} \\
+Règles & Seuil 0,5 issu de \texttt{preprocessing.json} ; Dice inter-modèles $<0{,}70$ $\Rightarrow$ revue prioritaire \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Diagrammes de classes et modèle de données}
+Chaque service possède son modèle. Les références inter-services (\texttt{examId}, \texttt{jobId}) sont des identifiants logiques, jamais des clés étrangères.
+
+\begin{table}[H]
+\centering\small
+\caption{Entités principales et cardinalités}\label{tab:entites}
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+Service & Entité & Associations \\ \midrule
+exam-image & Exam & 1--1 ExamImage ; 1--0..1 ReferenceMask ; 1--0..* ExamStatusHistory \\
+segmentation & SegmentationJob & 1--0..2 SegmentationResult (unique par modèle) \\
+segmentation & ModelFeedbackStat & clé (modèle, version) \\
+mask-review & ReviewTask & 1--0..1 ReviewDecision ; 1--1..* ReviewAuditEntry (insert-only) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Des contraintes SQL traduisent les règles métier : un rejet exige un commentaire, une correction exige un masque corrigé, une seule tâche de revue par job (idempotence), journal d'audit protégé contre les mises à jour et suppressions.
+
+\begin{figure}[H]
+\centering
+\imageouCadre{figures/uml/classes_mask_review.png}{0.85\linewidth}{Rendre docs/01\_conception/sprint2\_conception\_detaillee/uml/classes\_mask\_review.puml}
+\caption{Diagramme de classes de mask-review-service}\label{fig:classes}
+\end{figure}
+
+\section{Diagrammes de séquence}
+Quatre scénarios sont modélisés : import (SD1), segmentation comparative (SD2), revue experte (SD3) et panne de l'IA avec disjoncteur (SD4). Ils distinguent explicitement les appels synchrones (REST, Feign) des messages asynchrones (RabbitMQ).
+
+\begin{figure}[H]
+\centering
+\imageouCadre{figures/uml/seq_2_segmentation.png}{\linewidth}{Rendre docs/01\_conception/sprint2\_conception\_detaillee/uml/seq\_2\_segmentation.puml}
+\caption{Diagramme de séquence SD2 --- segmentation comparative}\label{fig:sd2}
+\end{figure}
+
+\section{Contrats d'API REST}
+\begin{table}[H]
+\centering\small
+\caption{Extrait du catalogue d'API}\label{tab:api}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Méthode & Endpoint & Service & Codes \\ \midrule
+POST & /api/exams & exam-image & 201, 400, 409, 413, 415 \\
+POST & /api/data/import & exam-image & 202, 400, 413 \\
+GET & /api/exams/\{id\} & exam-image & 200, 404 \\
+POST & /api/predictions & segmentation & 201, 404, 409, 503 \\
+GET & /api/predictions/\{id\} & segmentation & 200, 404 \\
+GET & /api/models & segmentation & 200, 503 \\
+POST & /api/reviews/\{id\}/claim & mask-review & 200, 409 \\
+POST & /api/reviews/\{id\}/decision & mask-review & 200, 400, 409, 422 \\
+POST & /predict?model=… & ai-inference & 200, 400, 401, 415 \\
+\bottomrule
+\end{tabular}
+\end{table}
+Les erreurs suivent le format \emph{Problem Details} (RFC~7807) et portent le \emph{traceId}.
+
+\section{Événements métiers}
+Tous les messages partagent une enveloppe versionnée (\texttt{eventId}, \texttt{eventType}, \texttt{version}, \texttt{occurredAt}, \texttt{producer}, \texttt{traceId}, \texttt{payload}). Le tableau~\ref{tab:events} les résume.
+
+\begin{table}[H]
+\centering\small
+\caption{Catalogue des événements}\label{tab:events}
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+Clé de routage & Producteur & Consommateurs et effet \\ \midrule
+exam.imported & exam-image & segmentation : segmentation automatique si demandée \\
+segmentation.requested & segmentation & exam-image : statut \texttt{SEGMENTING} \\
+segmentation.completed & segmentation & mask-review : création de la tâche ; exam-image : \texttt{SEGMENTED}, \texttt{IN\_REVIEW} \\
+segmentation.failed & segmentation & exam-image : statut restauré \\
+review.completed & mask-review & exam-image : \texttt{VALIDATED}/\texttt{REJECTED} ; segmentation : statistiques d'accord \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Architecture interne}
+Les trois services partagent une organisation en couches : \texttt{web} (contrôleurs, gestion des erreurs), \texttt{dto} (records validés), \texttt{mapper} (MapStruct), \texttt{service} (règles métier, transactions), \texttt{repository} (Spring Data JPA), \texttt{entity}, \texttt{messaging} (outbox, listeners), \texttt{client} (Feign, RestClient, MinIO) et \texttt{config}. Aucune entité JPA n'est exposée hors de son service.
+
+\section{Vérification de la cohérence}
+Une matrice de traçabilité relie chaque cas d'utilisation à son processus BPMN, son microservice, son endpoint, ses événements, ses entités et son diagramme de séquence. Nous avons vérifié que chaque service apparaît dans au moins une lane, un cas d'utilisation et une séquence ; que chaque événement a un producteur et un consommateur réel ; que les rôles du catalogue d'API correspondent à la matrice des droits ; et que les contrats imposés par l'énoncé (\texttt{/api/data/import}, \texttt{/api/predictions}, \texttt{/api/observations/\{id\}}) existent.

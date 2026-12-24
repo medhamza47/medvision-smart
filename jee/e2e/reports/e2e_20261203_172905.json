@@ -1,0 +1,537 @@
+{
+  "checks": [
+    {
+      "check": "sans jeton -> 401",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "opérateur sur /api/reviews -> 403",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "/internal/** refusé par la passerelle",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "import BUSI -> 202",
+      "ok": true,
+      "detail": "5 importés, 0 ignorés"
+    },
+    {
+      "check": "import d'un examen -> 201 + Location",
+      "ok": true,
+      "detail": "EX-2026-000006"
+    },
+    {
+      "check": "doublon -> 409",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "fichier non image -> 415",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "champ identifiant refusé -> 400",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "code pseudonyme invalide -> 400",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "radiologue ne peut pas supprimer -> 403",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "prédiction 396928fc -> 201",
+      "ok": false,
+      "detail": "{\"type\":\"https://medvision.smart/errors/ai-unavailable\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"Service d'I"
+    },
+    {
+      "check": "prédiction 0a290d73 -> 201",
+      "ok": false,
+      "detail": "{\"type\":\"https://medvision.smart/errors/ai-unavailable\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"Service d'I"
+    },
+    {
+      "check": "prédiction b2911eb3 -> 201",
+      "ok": false,
+      "detail": "{\"type\":\"https://medvision.smart/errors/ai-unavailable\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"Service d'I"
+    },
+    {
+      "check": "prédiction b050b982 -> 201",
+      "ok": false,
+      "detail": "{\"type\":\"https://medvision.smart/errors/ai-unavailable\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"Service d'I"
+    },
+    {
+      "check": "prédiction 07479471 -> 201",
+      "ok": false,
+      "detail": "{\"type\":\"https://medvision.smart/errors/ai-unavailable\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"Service d'I"
+    },
+    {
+      "check": "examen inconnu -> 404",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "une tâche de revue créée par segmentation (événement)",
+      "ok": true,
+      "detail": "0/0"
+    },
+    {
+      "check": "latence POST /api/predictions (2 modèles) mesurée",
+      "ok": true,
+      "detail": "médiane 1703 ms, p95 3252 ms (n=19) ; ai-inference seul : médiane 2778 ms, p95 3600 ms"
+    },
+    {
+      "check": "IA indisponible -> 503 (ProblemDetail)",
+      "ok": true,
+      "detail": "[503, 503, 503, 503, 503, 503]"
+    },
+    {
+      "check": "jobs FAILED historisés",
+      "ok": true,
+      "detail": "10 jobs"
+    },
+    {
+      "check": "statut de l'examen restauré (segmentation.failed)",
+      "ok": true,
+      "detail": "IN_REVIEW"
+    },
+    {
+      "check": "relance après rétablissement -> 201",
+      "ok": false,
+      "detail": "503"
+    }
+  ],
+  "log": [
+    {
+      "step": "no-token",
+      "method": "GET",
+      "url": "/api/exams",
+      "status": 401,
+      "ms": 197.0,
+      "body": "",
+      "note": ""
+    },
+    {
+      "step": "forbidden",
+      "method": "GET",
+      "url": "/api/reviews",
+      "status": 403,
+      "ms": 4776.4,
+      "body": {
+        "type": "https://medvision.smart/errors/forbidden",
+        "title": "Accès refusé",
+        "status": 403,
+        "detail": "Rôle insuffisant",
+        "instance": "/api/reviews",
+        "traceId": "6b1197da5e466a4347482f5ea7bdf98f"
+      },
+      "note": ""
+    },
+    {
+      "step": "internal",
+      "method": "GET",
+      "url": "/internal/exams/x/image-location",
+      "status": 403,
+      "ms": 62.8,
+      "body": "",
+      "note": ""
+    },
+    {
+      "step": "busi-import",
+      "method": "POST",
+      "url": "/api/data/import",
+      "status": 202,
+      "ms": 3864.8,
+      "body": {
+        "imported": 5,
+        "skipped": 0,
+        "examIds": [
+          "396928fc-2252-4fda-a6a8-7c990f82c656",
+          "0a290d73-6213-4444-9d74-33d0c13af93f",
+          "b2911eb3-d695-403d-8b92-c3290c90e8a5",
+          "b050b982-ce5f-4cb0-828a-238a2a753e88",
+          "07479471-a917-4532-9710-3eb329d5b85d"
+        ],
+        "errors": []
+      },
+      "note": ""
+    },
+    {
+      "step": "upload",
+      "method": "POST",
+      "url": "/api/exams",
+      "status": 201,
+      "ms": 355.1,
+      "body": {
+        "id": "bd5b9ace-80d6-4d47-96ef-e7d695a82717",
+        "code": "EX-2026-000006",
+        "pseudoPatientCode": "P-9001",
+        "referenceCategory": "BENIGN",
+        "acquisitionDate": "2026-11-20",
+        "status": "IMPORTED",
+        "source": "UPLOAD",
+        "image": {
+          "width": 646,
+          "height": 610,
+          "contentType": "image/png",
+          "sizeBytes": 370470
+        },
+        "hasReferenceMask": false,
+        "createdBy": "operateur1",
+        "createdAt": "2026-12-03T16:25:07.352872127Z",
+        "updatedAt": "2026-12-03T16:25:07.352873069Z"
+      },
+      "note": ""
+    },
+    {
+      "step": "duplicate",
+      "method": "POST",
+      "url": "/api/exams",
+      "status": 409,
+      "ms": 158.7,
+      "body": {
+        "type": "https://medvision.smart/errors/duplicate-image",
+        "title": "Conflict",
+        "status": 409,
+        "detail": "Image déjà importée (examen EX-2026-000006, id bd5b9ace-80d6-4d47-96ef-e7d695a82717)",
+        "instance": "/api/exams",
+        "traceId": "6b1197e3b04c532cb1e3aaa07922215d"
+      },
+      "note": ""
+    },
+    {
+      "step": "bad-mime",
+      "method": "POST",
+      "url": "/api/exams",
+      "status": 415,
+      "ms": 265.9,
+      "body": {
+        "type": "https://medvision.smart/errors/unsupported-media-type",
+        "title": "Unsupported Media Type",
+        "status": 415,
+        "detail": "Seules les images PNG et JPEG sont acceptées (signature du fichier)",
+        "instance": "/api/exams",
+        "traceId": "6b1197e38172afb190b36ea97fe7faf9"
+      },
+      "note": ""
+    },
+    {
+      "step": "identifying-field",
+      "method": "POST",
+      "url": "/api/exams",
+      "status": 400,
+      "ms": 54.6,
+      "body": {
+        "type": "https://medvision.smart/errors/bad-request",
+        "title": "Requête invalide",
+        "status": 400,
+        "detail": "JSON parse error: Unrecognized field \"patientName\" (class com.medvision.examimage.dto.Dtos$ExamCreateRequest), not marked as ignorable",
+        "instance": "/api/exams",
+        "traceId": "6b1197e3a0348798adfdefa25859af38"
+      },
+      "note": ""
+    },
+    {
+      "step": "bad-pseudo",
+      "method": "POST",
+      "url": "/api/exams",
+      "status": 400,
+      "ms": 85.7,
+      "body": {
+        "type": "https://medvision.smart/errors/validation",
+        "title": "Requête invalide",
+        "status": 400,
+        "detail": "Champs invalides",
+        "instance": "/api/exams",
+        "traceId": "6b1197e3d68837abef15ba7eaf2c6acd",
+        "errors": [
+          {
+            "message": "format attendu : P-0000 (code pseudonyme)",
+            "field": "pseudoPatientCode"
+          }
+        ]
+      },
+      "note": ""
+    },
+    {
+      "step": "delete-forbidden",
+      "method": "DELETE",
+      "url": "/api/exams/bd5b9ace-80d6-4d47-96ef-e7d695a82717",
+      "status": 403,
+      "ms": 62.8,
+      "body": {
+        "type": "https://medvision.smart/errors/forbidden",
+        "title": "Accès refusé",
+        "status": 403,
+        "detail": "Rôle insuffisant",
+        "instance": "/api/exams/bd5b9ace-80d6-4d47-96ef-e7d695a82717",
+        "traceId": "6b1197e4977b03f4e48231d33fc36c87"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 7846.6,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job 182b01a9-4dd1-4412-aaad-bf74f40c5ee1, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b1197e4d065be6a1e0293121d10c417"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 2558.6,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job 3c6ccb9f-a35a-4651-ba38-799d47e78001, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b1197ec4b9055cd4ecd82a69f231e96"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 1991.1,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job cc4ff706-2040-4aac-a089-9ec6c802e02f, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b1197eef8badff133bc0b67c592059e"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 478.4,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job 4951c4e9-3b22-4bd8-8df3-dd9a6f2f4f9c, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b1197f0891e141fbedfdcb05f5389da"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 627.4,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job 8e9414fb-def7-4a29-824c-890905be8449, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b1197f1f0a1aa100a6360358329f05a"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict-404",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 404,
+      "ms": 370.2,
+      "body": {
+        "type": "https://medvision.smart/errors/not-found",
+        "title": "Not Found",
+        "status": 404,
+        "detail": "Examen 00000000-0000-0000-0000-000000000000 introuvable",
+        "instance": "/api/predictions",
+        "traceId": "6b1197f1ada4eef7f77d6e303c0b6b44"
+      },
+      "note": ""
+    },
+    {
+      "step": "latency",
+      "api_ms": [
+        2334.998,
+        1703.1009999999999,
+        2017.792,
+        1897.071,
+        2472.209,
+        1172.752,
+        1126.349,
+        1333.0900000000001,
+        1223.332,
+        2299.032,
+        1374.577,
+        1323.52,
+        2343.141,
+        1403.988,
+        943.616,
+        9164.616,
+        2595.371,
+        955.7130000000001,
+        1964.655
+      ],
+      "ai_ms": [
+        3067.272,
+        2578.8579999999997,
+        3180.911,
+        3059.636,
+        2748.4579999999996,
+        2671.058,
+        2500.796,
+        2371.925,
+        2363.081,
+        3076.217,
+        2659.071,
+        2880.785,
+        2737.8300000000004,
+        2915.933,
+        2561.456,
+        2742.073,
+        3569.1259999999997,
+        2807.912,
+        3228.282,
+        4194.395
+      ]
+    },
+    {
+      "step": "predict-ai-down",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 2360.5,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job 17b19eba-a79e-4389-931c-4d26456415b6, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b119878489fb8e57e4d0860ab3169b7"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict-ai-down",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 2275.6,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job 39d7a159-2fce-4464-bf6c-6c78e20e6c76, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b11987bcd9f7190dd97b2ba791ca137"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict-ai-down",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 771.2,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job ceda194d-356f-4684-ade8-b2408dd3b70e, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b11987dde4d885f6489bbd6fe1c2f3f"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict-ai-down",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 418.0,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job 349ef65e-a045-4185-9ad4-2c502dca974e, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b11987e6dd88178d05f353475755efd"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict-ai-down",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 315.9,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job 477c761c-2bd2-4b71-8a1e-fbf7cc2d38e2, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b11987e8f411755959c78d030fb1183"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict-ai-down",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 476.9,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job f5256329-4bf8-41de-85fe-1a643dd852e0, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b11987eaed3ab150edc45be338672d4"
+      },
+      "note": ""
+    },
+    {
+      "step": "retry",
+      "method": "POST",
+      "url": "/api/predictions/f5256329-4bf8-41de-85fe-1a643dd852e0/retry",
+      "status": 503,
+      "ms": 2612.9,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job 09f9c87a-c829-4d66-9490-cdd2ada31c72, AI_UNAVAILABLE)",
+        "instance": "/api/predictions/f5256329-4bf8-41de-85fe-1a643dd852e0/retry",
+        "traceId": "6b1198cef829fed1e29b890aecd607c4"
+      },
+      "note": ""
+    }
+  ]
+}

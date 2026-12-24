@@ -1,0 +1,129 @@
+\chapter{Deep Learning : protocole, comparaison et ARA-U-Net++}\label{ch:dl}
+
+Ce chapitre suit la démarche réelle du projet : une première comparaison de six méthodes (étape~1), un audit qui a révélé des fuites de données, la fiche de remarques des encadrants, puis un protocole révisé et une contribution, ARA-U-Net++, évaluée par une ablation. Les chiffres proviennent de fichiers générés automatiquement (notebook et campagne GPU) ; une valeur en rouge signale un calcul qui n'a pas encore été exécuté.
+
+\section{Étape 1 : six méthodes sous un protocole commun}
+Le notebook \texttt{MedVision\_Etape1\_SAI3.ipynb} compare un seuillage d'Otsu~\cite{otsu1979}, une forêt aléatoire~\cite{breiman2001rf} sur dix descripteurs par pixel, un encodeur-décodeur sans connexions de saut, U-Net~\cite{ronneberger2015unet}, U-Net++~\cite{zhou2018unetpp} et YOLO11n-seg~\cite{ultralytics}. Toutes les méthodes partagent les mêmes partitions (\resNTrain{} / \resNVal{} / \resNTest{} images), le même prétraitement et une sélection des hyperparamètres sur la seule validation (taux d'apprentissage, fonction de perte BCE+Dice ou Dice, largeur pour les réseaux). Le tableau~\ref{tab:etape1} donne les résultats de test ; le tableau~\ref{tab:etape1cout} les coûts ; le tableau~\ref{tab:etape1wil} les tests appariés.
+
+\begin{table}[H]
+\centering\small
+\caption{Étape 1 : résultats sur le test (images avec lésion). $\star$ : modèle retenu sur validation.}\label{tab:etape1}
+\resizebox{\linewidth}{!}{\tabComparaison}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Étape 1 : coûts mesurés et fausses alarmes sur les images normales.}\label{tab:etape1cout}
+\resizebox{\linewidth}{!}{\tabCouts}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Étape 1 : U-Net++ contre chaque méthode (Wilcoxon apparié).}\label{tab:etape1wil}
+\resizebox{\linewidth}{!}{\tabWilcoxon}
+\end{table}
+
+\section{Audit des fuites de données}
+Pawłowska et al.~\cite{pawlowska2023letter} signalent environ 19\,\% d'images dupliquées dans BUSI, parfois entre classes et avec des masques différents. Nous avons mesuré, pour chaque image de validation et de test, la similarité avec toutes les images d'entraînement : distance de Hamming entre empreintes perceptuelles DCT (63 bits), SSIM~\cite{wang2004ssim} et corrélation normalisée tolérante aux décalages. L'inspection visuelle des paires les plus proches montre que le SSIM, trop sensible aux petites translations, manque des copies évidentes, et que la règle « Hamming $\le 10$ ou corrélation $\ge 0{,}95$ » sépare nettement les quasi-doublons de la simple ressemblance de texture.
+
+Dans le découpage initial (groupes par empreinte moyenne $16\times16$), \textbf{29 des 78 images de test et 29 des 78 images de validation} avaient un quasi-doublon dans l'entraînement ; une paire correspondait même à la même image annotée avec deux masques différents. Les groupes sont désormais les composantes connexes du graphe de quasi-doublons : 589 groupes (au lieu de 764), dont 151 contiennent plusieurs images (342 images) et 9 mélangent des classes. La partition stricte qui en résulte est figée et versionnée (\texttt{partition\_strict\_v1.csv}, empreinte SHA-256 enregistrée, historique dans \texttt{PROTOCOLE.md}). La séparation par patiente reste impossible à garantir : BUSI ne fournit pas d'identifiant patient.
+
+\section{Remarques des encadrants et protocole révisé}
+La fiche de remarques a pointé les limites de la première version : résolution de $96\times96$ qui déforme les images, entraînement court sur CPU, comparaison U-Net / U-Net++ non contrôlée en capacité, une seule graine, absence d'analyse des images normales et des petites lésions. Le protocole révisé, implémenté dans le paquet \texttt{medvision\_research}, y répond point par point :
+\begin{itemize}
+  \item \textbf{redimensionnement avec conservation des proportions} (côté le plus long $=S$, padding centré, interpolation bilinéaire pour l'image et au plus proche voisin pour le masque) et \textbf{évaluation dans les dimensions d'origine} ;
+  \item entraînement sur GPU, 100 époques au plus, arrêt précoce (patience 15), restauration des meilleurs poids, augmentations réalistes (rotation, échelle, contraste, gamma, speckle, flou) ;
+  \item comparaison des résolutions 96, 128, 256 et 512 ; U-Net élargi à 35 filtres pour égaler les paramètres d'U-Net++ (32 filtres) ; encodeur ResNet34 pré-entraîné identique pour U-Net et U-Net++ ; YOLO pré-entraîné ;
+  \item métriques Dice, IoU, précision, rappel, HD95 et ASSD (pixels d'origine), sensibilité et spécificité par image, surface faussement segmentée, lésions manquées, typologie des erreurs, tailles définies sur l'entraînement ;
+  \item trois points de fonctionnement (seuil 0,5 ; seuil réglé sur validation ; seuil et surface minimale réglés sur validation) et trois graines, avec intervalles de confiance appariés par groupes.
+\end{itemize}
+Le tableau~\ref{tab:vanish} répond à la question des lésions qui disparaissent au redimensionnement : aucune image ne perd sa lésion, même à 64 pixels, ce qui rend inutile l'ancienne règle de conservation d'un pixel ; en revanche, de petites composantes secondaires disparaissent aux faibles résolutions.
+
+\begin{table}[H]
+\centering\small
+\caption{Effet du redimensionnement (letterbox, plus proche voisin) sur les 647 masques de lésion.}\label{tab:vanish}
+\resizebox{\linewidth}{!}{\tabVanish}
+\end{table}
+
+\section{Contribution : ARA-U-Net++}
+ARA-U-Net++ (\emph{Adaptive Risk-Aware U-Net++}) conserve l'architecture U-Net++ et modifie ce qui est appris selon le contenu de l'image. Pour une image positive de surface lésionnelle relative $r_i$, la perte de Tversky~\cite{salehi2017tversky} utilise des coefficients adaptatifs :
+\begin{equation}
+\beta_i = 0{,}5 + 0{,}3\,e^{-r_i/\tau},\qquad \alpha_i = 1-\beta_i,
+\end{equation}
+qui pénalisent davantage les faux négatifs des petites lésions. Sur les images normales, un terme de \emph{hard negative mining} pénalise les $K\,\%$ de pixels les plus probables :
+\begin{equation}
+\mathcal{L}_{\mathrm{HN}} = -\frac{1}{K}\sum_{j\in\mathrm{TopK}(p)}\log(1-p_j).
+\end{equation}
+Enfin, une branche auxiliaire (moyenne globale sur le goulot de l'encodeur puis couche linéaire) prédit la présence d'une lésion. La perte totale est
+\begin{equation}
+\mathcal{L}_{\mathrm{ARA}} = \mathcal{L}_{\mathrm{BCE}} + \mathcal{L}_{\mathrm{Tversky}}^{\mathrm{adapt}} + \lambda\,\mathcal{L}_{\mathrm{HN}} + \mu\,\mathcal{L}_{\mathrm{cls}},
+\end{equation}
+où $\tau$, $K$, $\lambda$ et $\mu$ sont choisis sur la validation. Ces trois mécanismes existent séparément dans la littérature~\cite{abraham2019focaltversky,lin2017focal,shrivastava2016ohem,zhou2021multitask} ; la contribution porte sur leur combinaison pour réduire les fausses alarmes sans perdre les petites lésions, et sur la démonstration expérimentale par ablation.
+
+\section{Plan d'expériences}
+\begin{table}[H]
+\centering\small
+\caption{Groupes d'expériences (\texttt{python run.py --list}).}\label{tab:plan}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Groupe & Contenu & Graines \\ \midrule
+E0 & Références : Otsu, forêt aléatoire, YOLO11n-seg (COCO et sans pré-entraînement) & 1 \\
+E1 & Résolution 96 / 128 / 256 / 512 (U-Net++, conditions identiques) & 3 \\
+E2 & U-Net++ contre U-Net à capacité égale, U-Net 32 filtres, CNN simple & 3 \\
+E2b & Configurations optimisées (largeur 16/32, taux d'apprentissage) & 1 \\
+E3 & Pertes : BCE, Dice, BCE+Dice, Focal, Tversky ×3, Focal Tversky & 1 \\
+E4 & Réglage d'ARA sur validation ($\tau$, $K$, $\lambda$, $\mu$) & 1 \\
+E5 & Ablation : U0 (BCE+Dice), U1 (BCE+Tversky fixe), A, B, C, D, ARA complet & 3 (U0, U1, ARA) \\
+E6 & Encodeur ResNet34 ImageNet pour U-Net, U-Net++ et ARA & 1 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Toutes les configurations ont été exécutées en test de fumée (2 époques) pour garantir l'absence d'erreur ; la campagne complète s'exécute sur GPU (Kaggle) avec le notebook \texttt{MedVision\_GPU\_Campaign.ipynb}, réparti entre les trois membres de l'équipe.
+
+\section{Résultats de la campagne}
+\begin{table}[H]
+\centering\small
+\caption{Effet de la résolution (U-Net++).}\label{tab:resol}
+\resizebox{\linewidth}{!}{\tabResolution}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Comparaison à capacité égale (point de fonctionnement « post »).}\label{tab:capa}
+\resizebox{\linewidth}{!}{\tabCapacity}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Fonctions de perte.}\label{tab:pertes}
+\resizebox{\linewidth}{!}{\tabLosses}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Ablation d'ARA-U-Net++.}\label{tab:ablation}
+\resizebox{\linewidth}{!}{\tabAblation}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Comparaisons appariées (IC95\,\% par bootstrap des groupes, graines communes).}\label{tab:paired}
+\resizebox{\linewidth}{!}{\tabPaired}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\fig{fig_sens_fa}{0.6\linewidth}
+\caption{Compromis sensibilité par image / fausses alarmes sur les images normales.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\fig{fig_gallery}{\linewidth}
+\caption{Exemples : segmentation correcte, sous- et sur-segmentation, lésion manquée, fausse alarme.}
+\end{figure}
+
+\paragraph{Interprétation.} \textcolor{blue}{À rédiger à partir des tableaux une fois la campagne GPU terminée : effet de la résolution sur les petites lésions et le coût ; différence U-Net / U-Net++ à capacité égale (IC apparié) ; compromis des pertes ; apport de chaque composante d'ARA, y compris les éventuelles pertes sur les petites lésions ; comparaison à la meilleure référence post-traitée et à sensibilité égale.}
+
+\section{Limites}
+Une seule base de données et un seul contexte d'acquisition ; 14 images normales seulement dans le test, d'où des taux de fausses alarmes très incertains ; pas de séparation par patiente garantie ; aucune validation clinique. Une validation croisée par groupes et une évaluation externe (BrEaST, BUS-UCLM) sans réglage sur ces données sont les prochaines étapes.

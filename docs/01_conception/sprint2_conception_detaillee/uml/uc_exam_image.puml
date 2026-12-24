@@ -1,0 +1,32 @@
+@startuml uc_exam_image
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+title exam-image-service — Cas d'utilisation
+actor "Opérateur" as OP
+actor "Data scientist" as DS
+actor "Administrateur" as ADM
+actor "RabbitMQ\n(événements)" as MQ <<système>>
+rectangle "exam-image-service" {
+  usecase "Importer un examen\n(image + métadonnées fictives)" as A
+  usecase "Valider l'image\n(MIME, taille, doublon)" as A1
+  usecase "Importer un lot BUSI\navec masques de référence" as B
+  usecase "Rechercher / consulter\nles examens" as C
+  usecase "Obtenir une URL présignée\nde l'image" as D
+  usecase "Consulter l'historique\ndes statuts" as E
+  usecase "Supprimer un examen" as F
+  usecase "Mettre à jour le statut\nde l'examen" as G
+}
+OP --> A
+OP --> C
+OP --> D
+OP --> E
+DS --> B
+DS --> C
+ADM --> F
+MQ --> G
+A ..> A1 : <<include>>
+B ..> A1 : <<include>>
+C <.. D : <<extend>>
+@enduml

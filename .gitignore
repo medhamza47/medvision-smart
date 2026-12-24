@@ -1,0 +1,32 @@
+# --- Régénérables / volumineux
+**/__pycache__/
+**/.ipynb_checkpoints/
+deep-learning/medvision_research/cache/
+deep-learning/experiences_article/cache/
+deep-learning/medvision_resultats/*/yolo/
+deep-learning/medvision_resultats/*/yolo_data/
+deep-learning/medvision_resultats/*/ultralytics_config/
+deep-learning/medvision_research/results_smoke/
+deep-learning/medvision_research/results_smoke*.log
+deep-learning/medvision_research/results_smoke*.err
+deep-learning/medvision_research/results/*/*/seed*/yolo_data/
+deep-learning/*.log
+deep-learning/*.err
+jee/ai-inference/wheels/
+jee/medvision-platform/**/target/
+jee/medvision-web/node_modules/
+jee/medvision-web/dist/
+jee/medvision-platform/deploy/compose-up.log
+
+# --- Secrets et réglages locaux
+.env
+**/.env
+*.local.json
+projet jee-deeplearning.zip
+
+# --- À GARDER (exigé par la fiche : reproductibilité) :
+#  splits/, configurations (meta.json), poids (best_weights.pt), predictions.npz, test_per_image_*.csv,
+#  jee/e2e/reports/, deep-learning/resultats/export_ai_inference/
+#  Pour les fichiers > 50 Mo, utiliser Git LFS :  git lfs track "*.pt" "*.npz"
+deep-learning/medvision_research/*.pt
+deep-learning/medvision_research.zip

@@ -1,0 +1,13 @@
+\chapter*{Conclusion et perspectives}
+\addcontentsline{toc}{chapter}{Conclusion et perspectives}
+\markboth{Conclusion et perspectives}{}
+
+Ce projet avait deux objectifs : comparer des méthodes de segmentation des lésions en échographie mammaire, dont U-Net et U-Net++, et les intégrer dans une plateforme microservices où chaque masque est contrôlé par un expert.
+
+Côté Deep Learning, le travail a d'abord montré que l'évaluation elle-même devait être corrigée. Le découpage initial laissait 29 des 78 images de test avec un quasi-doublon dans l'entraînement ; le redimensionnement à $96\times96$ déformait les images ; le Dice moyen sur les images avec lésion masquait les fausses alarmes sur les images normales et les petites lésions manquées. Le protocole révisé (graphe de quasi-doublons, partition figée, conservation des proportions, métriques à la taille d'origine, réglages sur la seule validation, trois graines, intervalles appariés) répond à ces critiques. Nous y avons proposé ARA-U-Net++, qui adapte ce que le réseau apprend selon le contenu de l'image : perte de Tversky adaptative à la taille de la lésion, \emph{hard negative mining} sur les images normales et branche auxiliaire de présence de lésion. \textcolor{blue}{La conclusion sur son apport sera rédigée à partir de l'ablation de la campagne GPU, en rapportant aussi les éventuelles pertes sur les petites lésions.}
+
+Côté JEE, l'architecture des sprints 1 et 2 a été entièrement implémentée : sept modules Spring Boot, un service d'inférence FastAPI, une interface React, Keycloak, RabbitMQ (outbox, idempotence, DLQ), MinIO, Eureka, Config Server et l'observabilité (Prometheus, Grafana, Zipkin). Vingt-quatre tests unitaires, un test d'équivalence entre l'API et le protocole de recherche et une validation de bout en bout de 41 contrôles, panne de l'IA comprise, attestent son fonctionnement ; un pipeline d'intégration continue et un test de charge, qui a révélé et permis de corriger trois goulets d'étranglement, complètent la démarche qualité.
+
+\paragraph{Perspectives.} Exécution de la validation croisée par groupes (outillage prêt) et évaluation externe (BrEaST, BUS-UCLM) sans réglage sur ces données ; calibration des probabilités et carte d'incertitude présentée au radiologue ; réentraînement à partir des masques corrigés (apprentissage actif) ; plusieurs instances du service d'inférence pour tenir la charge, et déploiement Kubernetes.
+
+\paragraph{Limites.} Une seule base et un seul contexte d'acquisition, 14 images normales dans le test, séparation par patiente non garantie, aucune validation clinique : la plateforme délimite une lésion, elle ne pose pas de diagnostic.

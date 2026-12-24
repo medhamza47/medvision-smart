@@ -1,0 +1,113 @@
+\chapter{Architecture microservices (Sprint 1)}\label{ch:archi}
+
+Ce chapitre présente les livrables du Sprint~1 : domaines, découpage, fiches des services, technologies, bases de données, communications, sécurité, résilience et justification des choix. Le document source complet est \texttt{docs/01\_conception/sprint1\_architecture/SPRINT1\_Architecture\_Microservices.md}.
+
+\section{Domaines métiers}
+Le découpage suit le \emph{Domain-Driven Design}~\cite{evans2003ddd}. Trois domaines forment le c\oe ur métier : la \textbf{gestion des examens} (cycle de vie d'un examen et de son image), la \textbf{segmentation} (orchestration de l'inférence, comparaison des modèles) et la \textbf{revue experte} (contrôle humain, historique). Deux domaines génériques complètent l'ensemble : l'\textbf{inférence IA} (exécution des réseaux) et l'\textbf{identité} (déléguée à Keycloak).
+
+\section{Vue d'ensemble}
+La figure~\ref{fig:archi} présente l'architecture retenue. Conformément à l'énoncé (« 2 ou 3 microservices métier et un service FastAPI \texttt{ai-inference} »), nous retenons trois services métier Spring Boot, auxquels s'ajoutent les trois services d'infrastructure Spring Cloud demandés par la tâche T1.10.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\small, node distance=8mm and 10mm,
+  svc/.style={draw, rounded corners=3pt, fill=green!8, minimum width=34mm, minimum height=12mm, align=center},
+  infra/.style={draw, rounded corners=3pt, fill=blue!6, minimum width=30mm, minimum height=10mm, align=center},
+  ia/.style={draw, rounded corners=3pt, fill=orange!12, minimum width=34mm, minimum height=12mm, align=center},
+  db/.style={draw, cylinder, shape border rotate=90, aspect=0.25, fill=gray!10, minimum width=22mm, minimum height=11mm, align=center},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  ev/.style={-{Stealth[length=2mm]}, thick, dashed, orange!80!black}]
+  \node[infra, fill=violet!8] (web) {medvision-web\\ React + TS};
+  \node[infra, fill=violet!8, right=25mm of web] (kc) {Keycloak\\ OIDC / JWT};
+  \node[infra, below=of web, minimum width=50mm] (gw) {api-gateway\\ Spring Cloud Gateway :8080};
+  \node[svc, below left=14mm and 6mm of gw] (ex) {exam-image-service\\ :8081};
+  \node[svc, below=14mm of gw] (seg) {segmentation-service\\ :8082};
+  \node[svc, below right=14mm and 6mm of gw] (rev) {mask-review-service\\ :8083};
+  \node[ia, below=16mm of seg] (ai) {ai-inference (FastAPI)\\ U-Net + U-Net++};
+  \node[db, below=8mm of ex] (db1) {exam\_db};
+  \node[db, below=8mm of rev] (db3) {review\_db};
+  \node[db, left=6mm of ai] (db2) {segmentation\\\_db};
+  \node[db, right=6mm of ai] (s3) {MinIO\\ (images, masques)};
+  \node[draw, fill=orange!8, rounded corners=3pt, minimum width=120mm, minimum height=9mm, below=10mm of ai] (mq) {RabbitMQ --- exchange \texttt{medvision.events} (+ DLX)};
+  \node[infra, right=12mm of rev] (eu) {discovery-service\\ Eureka :8761};
+  \node[infra, below=4mm of eu] (cf) {config-service\\ :8888};
+  \node[infra, below=4mm of cf, fill=red!6] (obs) {Prometheus · Grafana\\ Zipkin};
+  \draw[arr] (web) -- node[above]{PKCE} (kc);
+  \draw[arr] (web) -- node[right]{REST + JWT} (gw);
+  \draw[arr] (gw) -- (ex);
+  \draw[arr] (gw) -- (seg);
+  \draw[arr] (gw) -- (rev);
+  \draw[arr] (seg) -- node[above]{Feign} (ex);
+  \draw[arr] (rev) -- node[above]{Feign} (seg);
+  \draw[arr] (seg) -- node[right]{REST /predict} (ai);
+  \draw[arr] (ex) -- (db1);
+  \draw[arr] (rev) -- (db3);
+  \draw[arr] (seg.south west) -- (db2);
+  \draw[ev] (db1.south) |- (mq.west);
+  \draw[ev] (db3.south) |- (mq.east);
+\end{tikzpicture}}
+\caption{Architecture microservices de MedVision Smart (vue logique simplifiée)}\label{fig:archi}
+\end{figure}
+
+\section{Fiches des microservices}
+\begin{table}[H]
+\centering\small
+\caption{Fiches synthétiques des microservices}\label{tab:fiches}
+\begin{tabularx}{\linewidth}{@{}lXll@{}}
+\toprule
+Service & Responsabilité & Données & Événements \\ \midrule
+exam-image & Import et validation des images (MIME réel, taille, SHA-256), stockage MinIO, URL présignées, import BUSI, machine à états de l'examen & exam\_db & publie \texttt{exam.imported} \\
+segmentation & Job de segmentation, appel d'ai-inference par modèle, masques et métriques (Dice, IoU, Dice inter-modèles), catalogue de modèles & segmentation\_db & publie \texttt{segmentation.*} \\
+mask-review & File de revue, prise en charge (verrou optimiste), décision, masque corrigé, audit immuable, statistiques d'accord & review\_db & publie \texttt{review.completed} \\
+ai-inference & Chargement TorchScript, prétraitement figé, masque + latence & aucune & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Technologies et bases de données}
+Les services métier utilisent Java~21, Spring Boot~3.5 et Spring Cloud~2025.0 : Spring Web, Data JPA, Validation, Security (OAuth2 Resource Server), AMQP, OpenFeign, Resilience4j, Flyway, MapStruct, springdoc-openapi, Actuator et Micrometer. Le service d'inférence utilise Python, FastAPI et PyTorch. Chaque service métier possède sa base PostgreSQL logique (\emph{database per service}) ; les images et les masques sont stockés dans MinIO et ne circulent jamais dans les messages.
+
+\section{Communications}
+\paragraph{Synchrones.} Le front appelle la passerelle en REST/JSON avec un jeton JWT. Entre services, OpenFeign (résolu par Eureka) sert aux lectures : \emph{segmentation} $\rightarrow$ \emph{exam-image} pour l'emplacement de l'image, \emph{mask-review} $\rightarrow$ \emph{segmentation} pour les résultats. \emph{segmentation} appelle \texttt{ai-inference} via \texttt{RestClient} multipart, protégé par un disjoncteur. gRPC n'apporte rien à ce volume d'échanges et compliquerait la consommation par le navigateur.
+
+\paragraph{Asynchrones.} RabbitMQ (exchange \emph{topic}) transporte cinq événements : \texttt{exam.imported}, \texttt{segmentation.requested}, \texttt{segmentation.completed}, \texttt{segmentation.failed} et \texttt{review.completed}. Les événements sont écrits dans une table \emph{outbox} dans la même transaction que les données, puis publiés ; les consommateurs sont idempotents (table \texttt{processed\_event}) ; après trois tentatives, un message part en \emph{dead-letter queue}. RabbitMQ est préféré à Kafka : le volume est faible, le besoin est du routage d'événements métier avec accusés de réception, et l'exploitation est plus légère.
+
+\begin{table}[H]
+\centering\small
+\caption{Matrice des communications interservices (S = synchrone, A = asynchrone)}\label{tab:matrice}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Émetteur $\downarrow$ / Récepteur $\rightarrow$ & exam-image & segmentation & mask-review & ai-inference \\ \midrule
+Front (via gateway) & S & S & S & --- \\
+exam-image & --- & A & --- & --- \\
+segmentation & S + A & --- & A & S \\
+mask-review & A & S + A & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Sécurité}
+L'authentification repose sur Keycloak (OpenID Connect, flux \emph{Authorization Code} avec PKCE). La passerelle valide le jeton (signature JWKS, émetteur, expiration) ; chaque service le revalide (défense en profondeur) et applique \texttt{@PreAuthorize} selon quatre rôles : \texttt{OPERATEUR}, \texttt{RADIOLOGUE}, \texttt{DATA\_SCIENTIST}, \texttt{ADMIN}. Le jeton est relayé dans les appels Feign. Le service \texttt{ai-inference} n'est pas exposé et exige une clé d'API interne. Les images sont dans des buckets privés, accessibles uniquement par URL présignée de cinq minutes.
+
+\section{Résilience, supervision et traçabilité}
+Resilience4j protège l'appel à l'IA (disjoncteur ouvert à 50\,\% d'échec sur 20 appels, délai maximal de 10~s, cloisonnement sémaphore à 4 appels simultanés avec attente maximale de 10~s) ; en cas d'échec, le job passe à \texttt{FAILED}, l'API répond 503 et un événement restaure le statut de l'examen. Actuator et Micrometer exposent les métriques à Prometheus ; Grafana affiche latences, erreurs, état des disjoncteurs, prédictions par modèle et profondeur des files. Micrometer Tracing envoie les traces à Zipkin ; le \emph{traceId} est copié dans les en-têtes des messages RabbitMQ. Chaque résultat conserve la version du modèle.
+
+\section{Justification des choix}
+\begin{table}[H]
+\centering\small
+\caption{Principales décisions d'architecture}\label{tab:justif}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Décision & Justification \\ \midrule
+3 services métier & Exigence de l'énoncé ; un service par \emph{bounded context} ; éviter les nano-services \\
+Inférence en Python & Le catalogue interdit d'entraîner dans la JVM ; même prétraitement que le notebook \\
+REST + OpenFeign & Peu d'échanges, client déclaratif intégré à Eureka et Resilience4j \\
+RabbitMQ + outbox & Événements métier à faible volume, DLQ native, pas de double écriture incohérente \\
+PostgreSQL par service + MinIO & Autonomie des données ; binaires hors base, accès par URL présignée \\
+Keycloak & Standard OIDC, gestion des rôles sans code, PKCE pour le front \\
+Docker Compose & Suffisant pour un MVP selon le catalogue ; Kubernetes en perspective \\
+\bottomrule
+\end{tabularx}
+\end{table}

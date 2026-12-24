@@ -1,0 +1,253 @@
+{
+  "checks": [
+    {
+      "check": "sans jeton -> 401",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "opérateur sur /api/reviews -> 403",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "/internal/** refusé par la passerelle",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "import BUSI -> 202",
+      "ok": true,
+      "detail": "0 importés, 5 ignorés"
+    },
+    {
+      "check": "import d'un examen -> 201 + Location",
+      "ok": false,
+      "detail": "{\"type\":\"https://medvision.smart/errors/duplicate-image\",\"title\":\"Conflict\",\"status\":409,\"detail\":\"I"
+    },
+    {
+      "check": "doublon -> 409",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "fichier non image -> 415",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "champ identifiant refusé -> 400",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "code pseudonyme invalide -> 400",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "radiologue ne peut pas supprimer -> 403",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "check": "examen inconnu -> 404",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "une tâche de revue créée par segmentation (événement)",
+      "ok": false,
+      "detail": "0/0"
+    }
+  ],
+  "log": [
+    {
+      "step": "no-token",
+      "method": "GET",
+      "url": "/api/exams",
+      "status": 401,
+      "ms": 35.3,
+      "body": "",
+      "note": ""
+    },
+    {
+      "step": "forbidden",
+      "method": "GET",
+      "url": "/api/reviews",
+      "status": 403,
+      "ms": 658.3,
+      "body": {
+        "type": "https://medvision.smart/errors/forbidden",
+        "title": "Accès refusé",
+        "status": 403,
+        "detail": "Rôle insuffisant",
+        "instance": "/api/reviews",
+        "traceId": "6b13d07257562b21aa7dba577846271d"
+      },
+      "note": ""
+    },
+    {
+      "step": "internal",
+      "method": "GET",
+      "url": "/internal/exams/x/image-location",
+      "status": 403,
+      "ms": 41.0,
+      "body": "",
+      "note": ""
+    },
+    {
+      "step": "busi-import",
+      "method": "POST",
+      "url": "/api/data/import",
+      "status": 202,
+      "ms": 1215.2,
+      "body": {
+        "imported": 0,
+        "skipped": 5,
+        "examIds": [],
+        "errors": [
+          {
+            "file": "benign (102).png",
+            "reason": "Image déjà importée (examen EX-2026-000001, id 19224e25-3c0b-451f-a5e3-fd9fa068f7b1)"
+          },
+          {
+            "file": "benign (109).png",
+            "reason": "Image déjà importée (examen EX-2026-000002, id 392bd700-4697-464b-a484-46b24894e6dd)"
+          },
+          {
+            "file": "malignant (100).png",
+            "reason": "Image déjà importée (examen EX-2026-000003, id cbc3911d-a00c-4fd9-8416-805d7789411c)"
+          },
+          {
+            "file": "malignant (109).png",
+            "reason": "Image déjà importée (examen EX-2026-000004, id e49d5bdd-503f-4b8f-aa1d-0505ca707819)"
+          },
+          {
+            "file": "normal (100).png",
+            "reason": "Image déjà importée (examen EX-2026-000005, id df91399a-3d15-4f5c-a9a3-8de63d2ae1ff)"
+          }
+        ]
+      },
+      "note": ""
+    },
+    {
+      "step": "upload",
+      "method": "POST",
+      "url": "/api/exams",
+      "status": 409,
+      "ms": 290.0,
+      "body": {
+        "type": "https://medvision.smart/errors/duplicate-image",
+        "title": "Conflict",
+        "status": 409,
+        "detail": "Image déjà importée (examen EX-2026-000006, id 334835b3-ef23-4db5-9257-66ddf309dc68)",
+        "instance": "/api/exams",
+        "traceId": "6b13d074b668159c17845d82da306bfc"
+      },
+      "note": ""
+    },
+    {
+      "step": "duplicate",
+      "method": "POST",
+      "url": "/api/exams",
+      "status": 409,
+      "ms": 85.0,
+      "body": {
+        "type": "https://medvision.smart/errors/duplicate-image",
+        "title": "Conflict",
+        "status": 409,
+        "detail": "Image déjà importée (examen EX-2026-000006, id 334835b3-ef23-4db5-9257-66ddf309dc68)",
+        "instance": "/api/exams",
+        "traceId": "6b13d075c6bd232e7139ee8e40556142"
+      },
+      "note": ""
+    },
+    {
+      "step": "bad-mime",
+      "method": "POST",
+      "url": "/api/exams",
+      "status": 415,
+      "ms": 2163.3,
+      "body": {
+        "type": "https://medvision.smart/errors/unsupported-media-type",
+        "title": "Unsupported Media Type",
+        "status": 415,
+        "detail": "Seules les images PNG et JPEG sont acceptées (signature du fichier)",
+        "instance": "/api/exams",
+        "traceId": "6b13d077d93929ef08ce45817dc2e957"
+      },
+      "note": ""
+    },
+    {
+      "step": "identifying-field",
+      "method": "POST",
+      "url": "/api/exams",
+      "status": 400,
+      "ms": 108.7,
+      "body": {
+        "type": "https://medvision.smart/errors/bad-request",
+        "title": "Requête invalide",
+        "status": 400,
+        "detail": "JSON parse error: Unrecognized field \"patientName\" (class com.medvision.examimage.dto.Dtos$ExamCreateRequest), not marked as ignorable",
+        "instance": "/api/exams",
+        "traceId": "6b13d077212fc6b4e5aafaf0c1f5ecc8"
+      },
+      "note": ""
+    },
+    {
+      "step": "bad-pseudo",
+      "method": "POST",
+      "url": "/api/exams",
+      "status": 400,
+      "ms": 132.8,
+      "body": {
+        "type": "https://medvision.smart/errors/validation",
+        "title": "Requête invalide",
+        "status": 400,
+        "detail": "Champs invalides",
+        "instance": "/api/exams",
+        "traceId": "6b13d077d6b4aadfc791f75359d8fc09",
+        "errors": [
+          {
+            "message": "format attendu : P-0000 (code pseudonyme)",
+            "field": "pseudoPatientCode"
+          }
+        ]
+      },
+      "note": ""
+    },
+    {
+      "step": "delete-forbidden",
+      "method": "DELETE",
+      "url": "/api/exams/None",
+      "status": 400,
+      "ms": 60.1,
+      "body": {
+        "type": "https://medvision.smart/errors/bad-request",
+        "title": "Requête invalide",
+        "status": 400,
+        "detail": "Method parameter 'id': Failed to convert value of type 'java.lang.String' to required type 'java.util.UUID'; Invalid UUID string: None",
+        "instance": "/api/exams/None",
+        "traceId": "6b13d077c2f026b9c95396098013eb42"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict-404",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 404,
+      "ms": 1691.4,
+      "body": {
+        "type": "https://medvision.smart/errors/not-found",
+        "title": "Not Found",
+        "status": 404,
+        "detail": "Examen 00000000-0000-0000-0000-000000000000 introuvable",
+        "instance": "/api/predictions",
+        "traceId": "6b13d077318f52dd03c874db8e9d7f28"
+      },
+      "note": ""
+    }
+  ]
+}

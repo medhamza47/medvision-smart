@@ -1,0 +1,27 @@
+server:
+  port: 8083
+spring:
+  application:
+    name: mask-review-service
+  config:
+    import: optional:configserver:${CONFIG_URL:http://config-service:8888}
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://postgres:5432/review_db}
+    username: ${DB_USER:review_user}
+    password: ${DB_PASSWORD:review_pwd}
+  jpa:
+    hibernate.ddl-auto: validate
+    open-in-view: false
+  servlet:
+    multipart:
+      max-file-size: 10MB
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 5000
+medvision:
+  review:
+    high-priority-below-dice: 0.70

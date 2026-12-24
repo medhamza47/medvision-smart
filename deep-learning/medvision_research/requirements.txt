@@ -1,0 +1,14 @@
+# Testé avec Python 3.10 (CPU) ; sur Kaggle/Colab, les versions préinstallées conviennent.
+numpy>=1.26
+pandas>=2.2
+scipy>=1.11
+scikit-learn>=1.4
+opencv-python>=4.9
+pillow>=10.0
+matplotlib>=3.8
+torch>=2.3
+segmentation-models-pytorch>=0.5
+ultralytics>=8.3
+pyyaml>=6.0
+kagglehub>=0.3
+truststore>=0.9      # certificats du système (proxy/antivirus) ; facultatif

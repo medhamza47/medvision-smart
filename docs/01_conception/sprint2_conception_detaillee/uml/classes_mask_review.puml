@@ -1,0 +1,61 @@
+@startuml classes_mask_review
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+title mask-review-service — Diagramme de classes (review_db)
+
+enum TaskStatus { TODO\nIN_PROGRESS\nDONE }
+enum Priority { NORMAL\nHIGH }
+enum DecisionType { VALIDATED\nCORRECTED\nREJECTED }
+enum AuditAction { CREATED\nCLAIMED\nRELEASED\nDECIDED }
+enum ModelName { UNET\nUNETPP }
+
+class ReviewTask <<Entity>> {
+  - id : UUID
+  - examId : UUID  «réf. logique»
+  - jobId : UUID {unique}
+  - status : TaskStatus
+  - priority : Priority
+  - interModelDice : Double [0..1]
+  - assignedTo : String [0..1]
+  - createdAt : Instant
+  - claimedAt : Instant [0..1]
+  - closedAt : Instant [0..1]
+  - version : long  «verrou optimiste»
+  + claim(user : String) : void
+  + release(user : String) : void
+  + decide(d : ReviewDecision) : void
+}
+class ReviewDecision <<Entity>> {
+  - id : UUID
+  - decision : DecisionType
+  - chosenModel : ModelName [0..1]
+  - chosenResultId : UUID [0..1]
+  - correctedMaskObjectKey : String [0..1]
+  - comment : String
+  - reviewer : String
+  - decidedAt : Instant
+}
+class ReviewAuditEntry <<Entity>> {
+  - id : Long
+  - action : AuditAction
+  - actor : String
+  - details : JSON
+  - at : Instant
+}
+ReviewTask "1" *-- "0..1" ReviewDecision : decision
+ReviewTask "1" *-- "1..*" ReviewAuditEntry : audit
+ReviewTask ..> TaskStatus
+ReviewTask ..> Priority
+ReviewDecision ..> DecisionType
+ReviewDecision ..> ModelName
+ReviewAuditEntry ..> AuditAction
+note bottom of ReviewDecision
+  REJECTED ⇒ comment obligatoire
+  CORRECTED ⇒ correctedMaskObjectKey obligatoire
+end note
+note right of ReviewTask
+  priority = HIGH si interModelDice < 0,70
+end note
+@enduml

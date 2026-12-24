@@ -1,0 +1,15 @@
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+\markboth{Introduction générale}{}
+
+Le cancer du sein reste l'un des cancers les plus fréquents chez la femme. L'échographie est un examen non irradiant, peu coûteux et largement disponible, mais son interprétation dépend fortement de l'opérateur : les images sont bruitées (speckle), faiblement contrastées et les contours des lésions sont souvent flous. Délimiter précisément une lésion --- la \emph{segmenter} --- est une étape utile pour mesurer sa taille, suivre son évolution et alimenter des outils d'aide à la décision.
+
+Les réseaux de neurones convolutifs de type encodeur-décodeur, et en particulier U-Net~\cite{ronneberger2015unet}, sont devenus la référence de la segmentation biomédicale. U-Net++~\cite{zhou2018unetpp,zhou2020unetpp} reprend cette architecture en remplaçant les connexions de saut directes par des chemins imbriqués et denses, afin de réduire l'écart sémantique entre encodeur et décodeur.
+
+Notre projet, \textbf{MedVision Smart} (sujet SAI-3 du catalogue SmartAI), poursuit deux objectifs, correspondant aux deux matières évaluées :
+\begin{enumerate}
+  \item \textbf{Deep Learning} : comparer objectivement plusieurs méthodes de segmentation sur le jeu public BUSI~\cite{aldhabyani2020busi} --- dont U-Net (modèle de référence) et U-Net++ (architecture avancée imposée) --- avec un protocole reproductible et sans fuite de données, puis choisir le modèle à intégrer ;
+  \item \textbf{JEE} : concevoir une plateforme microservices Spring Boot qui importe les examens, lance l'inférence des deux modèles, archive les masques et permet à un expert humain de valider, corriger ou rejeter chaque masque.
+\end{enumerate}
+
+Le rapport est organisé ainsi. Le chapitre~\ref{ch:contexte} présente le contexte et le cahier des charges. Le chapitre~\ref{ch:etat} résume l'état de l'art. Le chapitre~\ref{ch:dl} décrit le protocole expérimental et les résultats de l'étape~1 de Deep Learning. Les chapitres~\ref{ch:archi} et~\ref{ch:conception} présentent l'architecture (Sprint~1) et la conception détaillée (Sprint~2). Le chapitre~\ref{ch:integration} explique l'intégration du modèle dans la plateforme et le plan de réalisation. Nous concluons par un bilan et des perspectives.

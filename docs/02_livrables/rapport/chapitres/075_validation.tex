@@ -1,0 +1,81 @@
+\chapter{Implémentation et validation de la plateforme}\label{ch:validation}
+
+\section{Réalisation}
+La conception des sprints 1 et 2 a été implémentée sans écart fonctionnel ; trois décisions issues des tests ont été reportées dans les documents de conception (tâche T2.15) et sont signalées ci-dessous.
+
+\begin{table}[H]
+\centering\small
+\caption{Composants réalisés.}\label{tab:realisation}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Composant & Contenu \\ \midrule
+\texttt{medvision-common} & enveloppe d'événement versionnée, outbox transactionnelle et relais, idempotence (\texttt{processed\_event}), topologie RabbitMQ avec DLQ, erreurs RFC~7807 avec \emph{traceId}, sécurité JWT Keycloak, stockage MinIO et URL présignées \\
+\texttt{discovery-service}, \texttt{config-service}, \texttt{api-gateway} & Eureka, Config Server (backend natif), Spring Cloud Gateway (routage \texttt{lb://}, validation JWT, CORS, \texttt{/internal/**} refusé) \\
+\texttt{exam-image-service} & import avec contrôle du type MIME réel, de la taille, des dimensions et des doublons (SHA-256), import ZIP BUSI, machine à états de l'examen \\
+\texttt{segmentation-service} & orchestration U-Net / U-Net++, OpenFeign, disjoncteur Resilience4j, Dice/IoU par rapport à la référence et entre modèles, statistiques d'accord humain/modèle \\
+\texttt{mask-review-service} & file de revue prioritaire, verrou optimiste, décision avec masque corrigé, journal d'audit immuable \\
+\texttt{ai-inference} (FastAPI) & modèles TorchScript, letterbox et calibration figés par le manifeste, métriques Prometheus \\
+\texttt{medvision-web} (React) & OIDC/PKCE, examens, superposition des masques, revue avec pinceau et gomme, statistiques \\
+Déploiement & Docker Compose (15 conteneurs), Prometheus, tableau Grafana provisionné, Zipkin \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Décisions issues des tests.}
+(1) Les événements qui modifient le statut d'un examen sont regroupés dans une seule file ordonnée (\texttt{exam.status.q}), car deux files séparées permettaient de traiter « segmentation terminée » avant « segmentation demandée ».
+(2) Le délai maximal de l'appel à l'IA est fixé à 10~s : la valeur par défaut de Spring Cloud CircuitBreaker (1~s) provoquait des échecs à froid sur CPU.
+(3) Les entités à identifiant attribué par l'application portent une version de type objet : avec une version primitive, Spring Data les fusionnait (\emph{merge}) au lieu de les persister, ce qui perdait les entrées d'audit en cascade ; la dead-letter queue a correctement isolé les messages en échec pendant ce test.
+
+\section{Tests}
+\begin{itemize}
+  \item \textbf{24 tests unitaires Java} (JUnit 5, Mockito, \texttt{@WebMvcTest}) : machine à états de l'examen, validation des images, Dice/IoU et composantes connexes, statuts d'un job, scénario de panne de l'IA (503, job \texttt{FAILED}, événement), règles de décision (commentaire, masque, dimensions, version obsolète), matrice des droits par rôle.
+  \item \textbf{Tests du service d'inférence} dont un \textbf{test d'équivalence} : sur 15 images de test par modèle, le Dice obtenu via l'API est égal à celui du protocole de recherche à $1{,}2\cdot10^{-3}$ près (probabilités archivées sur 8 bits) ; les fausses alarmes sur images normales sont identiques.
+  \item \textbf{11 tests} du paquet de recherche, exécutables sans BUSI : cœur (letterbox réversible, HD95/ASSD sur formes connues, pertes, modèles, AP), fusion des archives de la campagne GPU (doublons, conflits, runs inachevés, vérification des 72 runs du plan) et validation croisée (plis sans groupe coupé, chaque image testée une fois, statistiques appariées).
+\end{itemize}
+
+\section{Validation de bout en bout}
+Le script \texttt{jee/e2e/e2e\_platform.py} exécute le scénario complet sur la plateforme démarrée et archive toutes les réponses REST. Les \textbf{41 contrôles} réussissent (tableau~\ref{tab:e2e}).
+
+\begin{table}[H]
+\centering\small
+\caption{Validation de bout en bout (rapport \texttt{jee/e2e/reports/E2E\_REPORT.md}).}\label{tab:e2e}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Domaine & Contrôles réussis \\ \midrule
+Sécurité & 401 sans jeton ; 403 pour un rôle insuffisant ; \texttt{/internal/**} inaccessible depuis l'extérieur \\
+Import & lot BUSI avec masques de référence (202) ; examen unitaire (201 + \texttt{Location}) ; doublon 409 ; faux fichier image 415 ; champ identifiant 400 ; code pseudonyme invalide 400 \\
+Segmentation & 5 segmentations comparatives (201) ; examen inconnu 404 ; image servie identique à l'original ; Dice plateforme = Dice du service d'IA appelé directement (écart maximal $4{,}9\cdot10^{-6}$) \\
+Revue & une tâche par segmentation (événement) ; prise en charge concurrente 409 ; décision d'un autre radiologue 403 ; version obsolète 409 ; validation, correction (masque de mauvaise taille 422), rejet (commentaire obligatoire) ; statuts \texttt{VALIDATED}/\texttt{REJECTED} propagés ; audit CREATED $\rightarrow$ CLAIMED $\rightarrow$ DECIDED ; statistiques d'accord alimentées \\
+Performance & \texttt{POST /api/predictions} (deux modèles) : médiane 437~ms, p95 659~ms ($n=20$, utilisateur seul) ; calcul d'inférence U-Net++ : médiane 87~ms, p95 159~ms (CPU, modèles de démonstration) ; sous charge : tableau~\ref{tab:k6} \\
+Résilience & arrêt d'\texttt{ai-inference} : 503 (Problem Details), jobs \texttt{FAILED} historisés, statut de l'examen restauré ; après rétablissement et fin de l'état ouvert du disjoncteur : relance 201 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Les mesures de latence ont été prises sur le poste de développement (CPU, modèles de démonstration) ; elles sont à refaire avec les modèles définitifs sur une machine dédiée.
+
+\section{Qualité, observabilité et tenue en charge}
+\paragraph{Intégration continue.} Le workflow GitHub Actions (\texttt{.github/workflows/ci.yml}) exécute à chaque \emph{push} : \texttt{mvn verify} avec rapports JaCoCo, les tests Python du paquet de recherche et du service d'inférence, la construction du front et celle de toutes les images Docker.
+
+\paragraph{Observabilité.} Le tableau Grafana provisionné affiche, par service, débit, latence p95 et erreurs 5xx, l'état du disjoncteur, les prédictions par modèle, les décisions de revue, la latence de l'inférence et la profondeur des files (DLQ comprises). Sa vérification requête par requête a révélé trois réglages manquants, corrigés : seaux d'histogramme de \texttt{http.server.requests} (sans eux, pas de p95), étiquette \texttt{application} (sinon tous les services sont confondus) et dépendance \texttt{resilience4j-micrometer} (sinon aucune métrique du disjoncteur). Zipkin, en mémoire avec un échantillonnage de 100\,\%, tombait en \emph{OutOfMemoryError} sous charge : son stockage et son tas sont désormais bornés.
+
+\paragraph{Test de charge (k6).} Deux scénarios simultanés de deux minutes : 10 utilisateurs lancent des segmentations comparatives, chacun sur son propre examen (une seule segmentation en cours par examen, sinon 409), et 10 utilisateurs consultent les examens. Le test a mis au jour trois défauts, corrigés et vérifiés par les traces Zipkin et les métriques JVM :
+(1) le service d'inférence exécutait le calcul PyTorch dans la boucle d'événements d'uvicorn, ce qui sérialisait toutes les requêtes ; il s'exécute désormais dans le pool de threads ;
+(2) \texttt{segmentation-service}, qui décode et compare des masques à chaque requête, passait environ 7\,\% du temps en pauses de ramasse-miettes (jusqu'à 0,7~s) avec le profil JVM commun ; il dispose maintenant de 768~Mo, de ParallelGC et du compilateur C2 ;
+(3) le client HTTP vers l'IA tentait une montée HTTP/2 refusée à chaque appel et échappait au traçage ; il utilise HTTP/1.1 et le \texttt{RestClient.Builder} instrumenté de Spring.
+Le cloisonnement de l'appel à l'IA est explicite (sémaphore de 4 appels, attente maximale de 10~s).
+
+\begin{table}[H]
+\centering\small
+\caption{Test de charge k6 (10 + 10 utilisateurs simultanés, 2 min, CPU, modèles de démonstration).}\label{tab:k6}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Scénario & Médiane & p95 & Échecs \\ \midrule
+Segmentation comparative, avant corrections & 1\,400~ms & 4\,431~ms & 0\,\% \\
+Segmentation comparative, après corrections & 1\,052~ms & 2\,566~ms & 0\,\% \\
+Consultation des examens (BNF3 : p95 < 300~ms) & 90~ms & 247~ms & 0\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+L'exigence BNF3 (segmentation des deux modèles en moins de 2~s pour une image) est respectée pour un utilisateur seul (tableau~\ref{tab:e2e}). Avec dix segmentations simultanées sur une seule instance CPU du service d'inférence, le p95 reste au-dessus de 2~s. Monter en charge demandera plusieurs instances d'\texttt{ai-inference} derrière un répartiteur (ou un GPU), ce qui n'est pas fait dans la version actuelle.

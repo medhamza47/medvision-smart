@@ -1,0 +1,52 @@
+\chapter{Contexte et cahier des charges}\label{ch:contexte}
+
+\section{Présentation du sujet SAI-3}
+Le catalogue SmartAI Systems propose sept plateformes ; chacune impose un \emph{modèle de référence} et une \emph{architecture avancée}. Pour MedVision Smart, il s'agit de développer « une plateforme de segmentation d'images avec entraînement, comparaison et contrôle humain des masques ». Le tableau~\ref{tab:cadrage} résume le cadrage.
+
+\begin{table}[H]
+\centering
+\caption{Cadrage du sujet SAI-3 (fiche 3.7 du catalogue)}\label{tab:cadrage}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Rubrique & Contenu \\ \midrule
+Jeux de données & BUSI (Kaggle) si masques et licence validés ; Kvasir-SEG en alternative \\
+Code de départ & segmentation\_models.pytorch ; implémentation originale d'UNet++ \\
+Modèles imposés & U-Net (référence) et U-Net++ (avancé) \\
+Optimisation & Images de 128 à 256 px ; deux fonctions de perte (BCE+Dice contre Dice) ou deux jeux d'hyperparamètres \\
+Protocole & Split par patient/image sans fuite ; mêmes partitions et prétraitement ; analyse d'échecs ; validation humaine d'une sortie \\
+Indicateurs & Dice, IoU, rappel, coût d'inférence, analyse d'échecs \\
+Microservices & exam-image-service, segmentation-service, mask-review-service, ai-inference (FastAPI) \\
+Limites & Jeu réduit, aucune donnée identifiante, visée pédagogique uniquement \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Étape 1 de Deep Learning : consignes}
+La consigne de l'étape~1 demande de comparer \textbf{au moins quatre algorithmes}, dont une baseline simple, les modèles de l'énoncé et l'architecture avancée ; d'utiliser uniquement les jeux de données indiqués ; de construire un pipeline unique et reproductible (exploration, nettoyage, découpage fixé une fois, mêmes partitions, réglage de deux ou trois hyperparamètres sur la validation, évaluation finale sur le test) ; d'utiliser des métriques adaptées (IoU, Dice et mAP pour la segmentation) ; de mesurer les temps d'entraînement et d'inférence ; et de fournir courbes d'apprentissage, tableau comparatif et analyse des erreurs. Nous comparons \textbf{six} méthodes.
+
+\section{Sprints 1 et 2 de JEE : consignes}
+Les deux premiers sprints du projet Spring Boot portent sur l'architecture (T1.1 à T1.14 : besoins, acteurs, domaines, découpage, technologies, bases de données, communications synchrones et asynchrones, infrastructure, sécurité, résilience, diagramme, justification) puis sur la conception détaillée (T2.1 à T2.15 : BPMN, cas d'utilisation, classes, séquences, modèle de données, contrats d'API, événements, architecture interne, cohérence).
+
+\section{Besoins fonctionnels et non fonctionnels}
+\begin{table}[H]
+\centering\small
+\caption{Principaux besoins fonctionnels}\label{tab:bf}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+ID & Besoin & Priorité \\ \midrule
+BF1 & Importer une image échographique avec des métadonnées fictives & Must \\
+BF2 & Importer un lot BUSI avec masques de référence & Should \\
+BF4 & Segmenter un examen avec U-Net \emph{et} U-Net++ & Must \\
+BF5 & Afficher les deux masques, la latence, la surface, Dice/IoU si référence & Must \\
+BF6 & Créer automatiquement une tâche de revue & Must \\
+BF7 & Valider, corriger (pinceau) ou rejeter un masque & Must \\
+BF8 & Historiser toutes les décisions & Must \\
+BF10 & Statistiques d'accord humain / modèle & Could \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Les besoins non fonctionnels portent sur la sécurité (OIDC, rôles, URL présignées), la confidentialité (aucune donnée identifiante), la performance (deux inférences en moins de 2~s sur CPU), la résilience (une panne d'IA ne bloque ni l'import ni la revue), la traçabilité (version du modèle et \emph{traceId}), la reproductibilité (prétraitement identique à l'entraînement) et la portabilité (\texttt{docker compose up}).
+
+\section{Acteurs}
+Quatre acteurs humains (opérateur d'imagerie, radiologue, data scientist, administrateur) et deux acteurs systèmes (service \texttt{ai-inference}, Keycloak) interagissent avec la plateforme. Leurs droits sont détaillés au chapitre~\ref{ch:archi}.

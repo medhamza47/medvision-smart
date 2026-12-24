@@ -1,0 +1,19 @@
+{
+  "settings_version": "0.0.8",
+  "datasets_dir": "C:\\Users\\asus\\Desktop\\projet jee-deeplearning\\deep-learning\\experiences_article\\datasets",
+  "weights_dir": "weights",
+  "runs_dir": "runs",
+  "uuid": "b9416508eb5c54338b0de5119283c9ce646fe7741eb2d70d8b8afa1f277347e8",
+  "sync": true,
+  "api_key": "",
+  "openai_api_key": "",
+  "clearml": true,
+  "comet": true,
+  "dvc": true,
+  "mlflow": true,
+  "raytune": true,
+  "tensorboard": false,
+  "wandb": false,
+  "vscode_msg": true,
+  "openvino_msg": true
+}

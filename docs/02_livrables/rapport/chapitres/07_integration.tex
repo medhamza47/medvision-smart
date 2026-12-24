@@ -1,0 +1,17 @@
+\chapter{Intégration du modèle dans la plateforme}\label{ch:integration}
+
+\section{Du protocole de recherche au service d'inférence}
+L'écart entre le prétraitement de l'entraînement et celui de la production est une source d'erreur classique. Le script \texttt{export\_model.py} exporte chaque modèle retenu au format TorchScript (vérification numérique à $10^{-4}$ près) avec un manifeste \texttt{preprocessing.json} qui fige : le redimensionnement avec conservation des proportions et padding, la taille d'entrée, la normalisation, le retour aux dimensions d'origine, le seuil et la surface minimale \emph{calibrés sur la validation}, la version et les métriques de test, ainsi que le chemin du run d'origine. Le service \texttt{ai-inference} charge ces fichiers sans dépendre du code des classes Python ; seule la sortie de segmentation est exportée (la branche de classification d'ARA ne sert qu'à l'entraînement).
+
+\begin{lstlisting}[caption={Réponse de POST /predict},label={lst:predict}]
+{ "model": "unetpp", "version": "ARA_full-seed42-20261204", "threshold": 0.45,
+  "min_area_px": 412, "preprocess": "letterbox", "input_size": 256,
+  "mask_png_base64": "iVBORw0KGgo...", "mean_prob": 0.91,
+  "lesion_ratio": 0.074, "latency_ms": 118.2 }
+\end{lstlisting}
+
+\section{Choix des modèles servis}
+La plateforme expose deux modèles, comme l'exige l'énoncé : un U-Net et un U-Net++ (la variante ARA-U-Net++ retenue par l'ablation). Le radiologue choisit ou corrige le meilleur masque ; la plateforme mesure ainsi l'accord humain/modèle sur des données nouvelles. Le Dice entre les deux masques sert d'indicateur d'incertitude : un désaccord fort ($<0{,}70$) rend la revue prioritaire.
+
+\section{Scénario de démonstration}
+Le scénario imposé (« charger une image, obtenir deux masques, comparer et valider une sortie ») se déroule ainsi : connexion en tant qu'opérateur, import d'une image du jeu de test, segmentation, affichage des deux masques et du masque de référence ; connexion en tant que radiologue, prise en charge de la tâche, correction au pinceau, validation ; consultation de l'historique (\texttt{VALIDATED}), du journal d'audit et du tableau Grafana. La résilience se démontre en arrêtant \texttt{ai-inference} (réponse 503, disjoncteur ouvert, relance après rétablissement).

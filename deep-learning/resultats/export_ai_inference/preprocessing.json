@@ -1,0 +1,80 @@
+{
+  "dataset": "BUSI",
+  "preprocess": "letterbox",
+  "input": "gray3",
+  "normalisation": "pixel / 255",
+  "resize_image": "bilinear, côté le plus long = size, padding centré",
+  "retour_taille_origine": "bilinéaire",
+  "exported": "2026-12-03",
+  "modeles": {
+    "unet": {
+      "nom": "unet_b35_matched",
+      "fichier": "unet.torchscript.pt",
+      "version": "unet_b35_matched-seed42-20261203",
+      "threshold": 0.55,
+      "min_area_frac": 0.005,
+      "config": {
+        "arch": "unet",
+        "base": 35,
+        "depth": 5,
+        "size": 64,
+        "loss": "bce_dice",
+        "lr": 0.001,
+        "wd": 0.0001,
+        "batch": 8,
+        "epochs": 2,
+        "patience": 2,
+        "augment": true,
+        "rf_trees": 10,
+        "rf_pixels": 20
+      },
+      "run_dir": "deep-learning/medvision_research/results_smoke/E2_capacity/unet_b35_matched/seed42",
+      "test_metrics": {
+        "Dice": 0.5225840109392332,
+        "IoU": 0.4252652102755649,
+        "HD95": 177.0329563256206,
+        "Sensitivity_img": 0.9104477611940298,
+        "Specificity_img": 0.2857142857142857,
+        "FA_count": 10,
+        "n_normal": 14
+      },
+      "params_M": 9.286096,
+      "latency_ms_research": 52.701650000472
+    },
+    "unetpp": {
+      "nom": "unetpp_b32",
+      "fichier": "unetpp.torchscript.pt",
+      "version": "unetpp_b32-seed42-20261203",
+      "threshold": 0.7,
+      "min_area_frac": 0.005,
+      "config": {
+        "arch": "unetpp",
+        "base": 32,
+        "depth": 5,
+        "size": 64,
+        "loss": "bce_dice",
+        "lr": 0.001,
+        "wd": 0.0001,
+        "batch": 8,
+        "epochs": 2,
+        "patience": 2,
+        "augment": true,
+        "rf_trees": 10,
+        "rf_pixels": 20
+      },
+      "run_dir": "deep-learning/medvision_research/results_smoke/E2_capacity/unetpp_b32/seed42",
+      "test_metrics": {
+        "Dice": 0.5164405416609121,
+        "IoU": 0.3998440916356965,
+        "HD95": 158.60337352691786,
+        "Sensitivity_img": 1.0,
+        "Specificity_img": 0.1428571428571429,
+        "FA_count": 12,
+        "n_normal": 14
+      },
+      "params_M": 9.045825,
+      "latency_ms_research": 86.31020000007084
+    }
+  },
+  "size": 64
+}

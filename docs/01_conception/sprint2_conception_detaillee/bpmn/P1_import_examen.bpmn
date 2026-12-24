@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Defs_P1" targetNamespace="http://medvision.smart/bpmn" exporter="generer_bpmn.py" exporterVersion="1.0">
+  <bpmn:collaboration id="Collab_P1">
+    <bpmn:participant id="Pool_P1" name="P1 — Import d'un examen" processRef="Proc_P1" />
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_P1" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_P1">
+      <bpmn:lane id="Lane_P1_0" name="Opérateur (medvision-web)">
+        <bpmn:flowNodeRef>P1_start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P1_depot</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P1_rejet</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P1_dup</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_P1_1" name="exam-image-service">
+        <bpmn:flowNodeRef>P1_valid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P1_gw_valid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P1_hash</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P1_gw_dup</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P1_minio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P1_save</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P1_evt</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_P1_2" name="segmentation-service">
+        <bpmn:flowNodeRef>P1_gw_auto</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P1_p2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P1_end</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="P1_start" name="Nouvel examen">
+      <bpmn:outgoing>Flow_P1_0</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="P1_depot" name="Déposer image + métadonnées fictives">
+      <bpmn:incoming>Flow_P1_0</bpmn:incoming>
+      <bpmn:outgoing>Flow_P1_1</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="P1_valid" name="Valider MIME, taille, dimensions">
+      <bpmn:incoming>Flow_P1_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_P1_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="P1_gw_valid" name="Fichier valide ?">
+      <bpmn:incoming>Flow_P1_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_P1_3</bpmn:outgoing>
+      <bpmn:outgoing>Flow_P1_4</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="P1_rejet" name="Import refusé (4xx)">
+      <bpmn:incoming>Flow_P1_3</bpmn:incoming>
+      <bpmn:errorEventDefinition id="Err_P1_rejet" />
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="P1_hash" name="Calculer SHA-256 et chercher un doublon">
+      <bpmn:incoming>Flow_P1_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_P1_5</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="P1_gw_dup" name="Doublon ?">
+      <bpmn:incoming>Flow_P1_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_P1_6</bpmn:outgoing>
+      <bpmn:outgoing>Flow_P1_7</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="P1_dup" name="Conflit 409">
+      <bpmn:incoming>Flow_P1_6</bpmn:incoming>
+      <bpmn:errorEventDefinition id="Err_P1_dup" />
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="P1_minio" name="Stocker l'image dans MinIO">
+      <bpmn:incoming>Flow_P1_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_P1_8</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="P1_save" name="Enregistrer examen IMPORTED + outbox">
+      <bpmn:incoming>Flow_P1_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_P1_9</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:intermediateThrowEvent id="P1_evt" name="exam.imported publié">
+      <bpmn:incoming>Flow_P1_9</bpmn:incoming>
+      <bpmn:outgoing>Flow_P1_10</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Msg_P1_evt" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:exclusiveGateway id="P1_gw_auto" name="Segmentation auto ?">
+      <bpmn:incoming>Flow_P1_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_P1_11</bpmn:outgoing>
+      <bpmn:outgoing>Flow_P1_12</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="P1_p2" name="Démarrer P2 (segmentation)">
+      <bpmn:incoming>Flow_P1_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_P1_13</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="P1_end" name="Examen prêt">
+      <bpmn:incoming>Flow_P1_12</bpmn:incoming>
+      <bpmn:incoming>Flow_P1_13</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_P1_0" sourceRef="P1_start" targetRef="P1_depot" />
+    <bpmn:sequenceFlow id="Flow_P1_1" sourceRef="P1_depot" targetRef="P1_valid" />
+    <bpmn:sequenceFlow id="Flow_P1_2" sourceRef="P1_valid" targetRef="P1_gw_valid" />
+    <bpmn:sequenceFlow id="Flow_P1_3" name="non" sourceRef="P1_gw_valid" targetRef="P1_rejet" />
+    <bpmn:sequenceFlow id="Flow_P1_4" name="oui" sourceRef="P1_gw_valid" targetRef="P1_hash" />
+    <bpmn:sequenceFlow id="Flow_P1_5" sourceRef="P1_hash" targetRef="P1_gw_dup" />
+    <bpmn:sequenceFlow id="Flow_P1_6" name="oui" sourceRef="P1_gw_dup" targetRef="P1_dup" />
+    <bpmn:sequenceFlow id="Flow_P1_7" name="non" sourceRef="P1_gw_dup" targetRef="P1_minio" />
+    <bpmn:sequenceFlow id="Flow_P1_8" sourceRef="P1_minio" targetRef="P1_save" />
+    <bpmn:sequenceFlow id="Flow_P1_9" sourceRef="P1_save" targetRef="P1_evt" />
+    <bpmn:sequenceFlow id="Flow_P1_10" sourceRef="P1_evt" targetRef="P1_gw_auto" />
+    <bpmn:sequenceFlow id="Flow_P1_11" name="oui" sourceRef="P1_gw_auto" targetRef="P1_p2" />
+    <bpmn:sequenceFlow id="Flow_P1_12" name="non" sourceRef="P1_gw_auto" targetRef="P1_end" />
+    <bpmn:sequenceFlow id="Flow_P1_13" sourceRef="P1_p2" targetRef="P1_end" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_P1">
+    <bpmndi:BPMNPlane id="Plane_P1" bpmnElement="Collab_P1">
+      <bpmndi:BPMNShape id="Pool_P1_di" bpmnElement="Pool_P1" isHorizontal="true">
+        <dc:Bounds x="120" y="40" width="2110" height="450" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_P1_0_di" bpmnElement="Lane_P1_0" isHorizontal="true">
+        <dc:Bounds x="150" y="40" width="2080" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_P1_1_di" bpmnElement="Lane_P1_1" isHorizontal="true">
+        <dc:Bounds x="150" y="190" width="2080" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_P1_2_di" bpmnElement="Lane_P1_2" isHorizontal="true">
+        <dc:Bounds x="150" y="340" width="2080" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P1_start_di" bpmnElement="P1_start">
+        <dc:Bounds x="192" y="97" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="162" y="137" width="96" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P1_depot_di" bpmnElement="P1_depot">
+        <dc:Bounds x="315" y="75" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P1_valid_di" bpmnElement="P1_valid">
+        <dc:Bounds x="480" y="225" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P1_gw_valid_di" bpmnElement="P1_gw_valid" isMarkerVisible="true">
+        <dc:Bounds x="680" y="240" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="650" y="294" width="110" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P1_rejet_di" bpmnElement="P1_rejet">
+        <dc:Bounds x="852" y="97" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="822" y="137" width="96" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P1_hash_di" bpmnElement="P1_hash">
+        <dc:Bounds x="810" y="225" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P1_gw_dup_di" bpmnElement="P1_gw_dup" isMarkerVisible="true">
+        <dc:Bounds x="1010" y="240" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="980" y="294" width="110" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P1_dup_di" bpmnElement="P1_dup">
+        <dc:Bounds x="1182" y="97" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1152" y="137" width="96" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P1_minio_di" bpmnElement="P1_minio">
+        <dc:Bounds x="1140" y="225" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P1_save_di" bpmnElement="P1_save">
+        <dc:Bounds x="1305" y="225" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P1_evt_di" bpmnElement="P1_evt">
+        <dc:Bounds x="1512" y="247" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1482" y="287" width="96" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P1_gw_auto_di" bpmnElement="P1_gw_auto" isMarkerVisible="true">
+        <dc:Bounds x="1670" y="390" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1640" y="444" width="110" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P1_p2_di" bpmnElement="P1_p2">
+        <dc:Bounds x="1800" y="375" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P1_end_di" bpmnElement="P1_end">
+        <dc:Bounds x="2007" y="397" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1977" y="437" width="96" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_P1_0_di" bpmnElement="Flow_P1_0">
+        <di:waypoint x="228" y="115" />
+        <di:waypoint x="315" y="115" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P1_1_di" bpmnElement="Flow_P1_1">
+        <di:waypoint x="435" y="115" />
+        <di:waypoint x="458" y="115" />
+        <di:waypoint x="458" y="265" />
+        <di:waypoint x="480" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P1_2_di" bpmnElement="Flow_P1_2">
+        <di:waypoint x="600" y="265" />
+        <di:waypoint x="680" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P1_3_di" bpmnElement="Flow_P1_3">
+        <di:waypoint x="705" y="240" />
+        <di:waypoint x="705" y="115" />
+        <di:waypoint x="852" y="115" />
+        <bpmndi:BPMNLabel><dc:Bounds x="711" y="218" width="70" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P1_4_di" bpmnElement="Flow_P1_4">
+        <di:waypoint x="730" y="265" />
+        <di:waypoint x="810" y="265" />
+        <bpmndi:BPMNLabel><dc:Bounds x="736" y="243" width="70" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P1_5_di" bpmnElement="Flow_P1_5">
+        <di:waypoint x="930" y="265" />
+        <di:waypoint x="1010" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P1_6_di" bpmnElement="Flow_P1_6">
+        <di:waypoint x="1035" y="240" />
+        <di:waypoint x="1035" y="115" />
+        <di:waypoint x="1182" y="115" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1041" y="218" width="70" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P1_7_di" bpmnElement="Flow_P1_7">
+        <di:waypoint x="1060" y="265" />
+        <di:waypoint x="1140" y="265" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1066" y="243" width="70" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P1_8_di" bpmnElement="Flow_P1_8">
+        <di:waypoint x="1260" y="265" />
+        <di:waypoint x="1305" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P1_9_di" bpmnElement="Flow_P1_9">
+        <di:waypoint x="1425" y="265" />
+        <di:waypoint x="1512" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P1_10_di" bpmnElement="Flow_P1_10">
+        <di:waypoint x="1548" y="265" />
+        <di:waypoint x="1609" y="265" />
+        <di:waypoint x="1609" y="415" />
+        <di:waypoint x="1670" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P1_11_di" bpmnElement="Flow_P1_11">
+        <di:waypoint x="1720" y="415" />
+        <di:waypoint x="1800" y="415" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1726" y="393" width="70" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P1_12_di" bpmnElement="Flow_P1_12">
+        <di:waypoint x="1720" y="415" />
+        <di:waypoint x="2007" y="415" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1726" y="393" width="70" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P1_13_di" bpmnElement="Flow_P1_13">
+        <di:waypoint x="1920" y="415" />
+        <di:waypoint x="2007" y="415" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

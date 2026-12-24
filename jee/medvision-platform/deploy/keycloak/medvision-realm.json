@@ -1,0 +1,149 @@
+{
+  "realm": "medvision",
+  "enabled": true,
+  "displayName": "MedVision Smart",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "OPERATEUR",
+        "description": "Importe les examens et lance les segmentations"
+      },
+      {
+        "name": "RADIOLOGUE",
+        "description": "Valide, corrige ou rejette les masques"
+      },
+      {
+        "name": "DATA_SCIENTIST",
+        "description": "Importe des lots BUSI, consulte les modèles"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Administre la plateforme"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "medvision-web",
+      "name": "Interface web MedVision",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      }
+    },
+    {
+      "clientId": "medvision-cli",
+      "name": "Tests de bout en bout (mot de passe)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "operateur1",
+      "enabled": true,
+      "email": "operateur1@demo.medvision.local",
+      "emailVerified": true,
+      "firstName": "Omar",
+      "lastName": "Operateur",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo!2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "OPERATEUR"
+      ]
+    },
+    {
+      "username": "radiologue1",
+      "enabled": true,
+      "email": "radiologue1@demo.medvision.local",
+      "emailVerified": true,
+      "firstName": "Rania",
+      "lastName": "Radiologue",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo!2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "RADIOLOGUE"
+      ]
+    },
+    {
+      "username": "radiologue2",
+      "enabled": true,
+      "email": "radiologue2@demo.medvision.local",
+      "emailVerified": true,
+      "firstName": "Rachid",
+      "lastName": "Radiologue",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo!2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "RADIOLOGUE"
+      ]
+    },
+    {
+      "username": "datascientist1",
+      "enabled": true,
+      "email": "datascientist1@demo.medvision.local",
+      "emailVerified": true,
+      "firstName": "Dina",
+      "lastName": "Data",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo!2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "DATA_SCIENTIST"
+      ]
+    },
+    {
+      "username": "admin1",
+      "enabled": true,
+      "email": "admin1@demo.medvision.local",
+      "emailVerified": true,
+      "firstName": "Adam",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo!2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN"
+      ]
+    }
+  ]
+}

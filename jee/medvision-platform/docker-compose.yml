@@ -1,0 +1,188 @@
+# Plateforme MedVision Smart — démarrage complet :
+#   mvn -q package -DskipTests      (construit les JAR)
+#   docker compose up -d --build
+# Interfaces : front http://localhost:5173 · passerelle http://localhost:8080 · Keycloak http://localhost:8180
+#              Eureka http://localhost:8761 · RabbitMQ http://localhost:15672 · MinIO http://localhost:9001
+#              Grafana http://localhost:3000 · Prometheus http://localhost:9090 · Zipkin http://localhost:9411
+name: medvision
+
+x-spring: &spring
+  build:
+    context: .
+    dockerfile: deploy/spring.Dockerfile
+  restart: unless-stopped
+  mem_limit: 420m
+  environment: &spring-env
+    CONFIG_URL: http://config-service:8888
+    EUREKA_URL: http://discovery-service:8761/eureka
+    KEYCLOAK_ISSUER: http://localhost:8180/realms/medvision
+    KEYCLOAK_JWKS: http://keycloak:8080/realms/medvision/protocol/openid-connect/certs
+    MINIO_ENDPOINT: http://minio:9000
+    MINIO_PUBLIC_ENDPOINT: http://localhost:9000
+    MINIO_USER: medvision
+    MINIO_PASSWORD: ${MINIO_PASSWORD:-medvision123}
+    RABBIT_HOST: rabbitmq
+    RABBIT_PASSWORD: ${RABBITMQ_PASSWORD:-medvision}
+    ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+    AI_URL: http://ai-inference:8000
+    AI_API_KEY: ${AI_API_KEY:-medvision-internal-key}
+  depends_on: &spring-deps
+    config-service: {condition: service_healthy}
+    discovery-service: {condition: service_healthy}
+    postgres: {condition: service_healthy}
+    rabbitmq: {condition: service_healthy}
+    minio: {condition: service_healthy}
+
+services:
+  # ------------------------------------------------------------ données et messagerie
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/init-databases.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 5s, retries: 20}
+    mem_limit: 512m
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: medvision
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-medvision}
+      # Pas d'attente active des ordonnanceurs Erlang (recommandé en conteneur) : sinon ~3 cœurs consommés au repos
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+sbwt none +sbwtdcpu none +sbwtdio none"
+    command: sh -c "rabbitmq-plugins enable --offline rabbitmq_prometheus && rabbitmq-server"
+    ports: ["15672:15672"]
+    healthcheck: {test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"], interval: 10s, retries: 20}
+    mem_limit: 400m
+  minio:
+    image: ${MINIO_IMAGE:-minio/minio:latest}   # surchargeable si Docker Hub est inaccessible
+    command: server /data --console-address ":9001"
+    user: "0:0"
+    environment:
+      MINIO_ROOT_USER: medvision
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:-medvision123}
+      MINIO_API_CORS_ALLOW_ORIGIN: http://localhost:5173
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [miniodata:/data]
+    healthcheck: {test: ["CMD-SHELL", "mc ready local || curl -fs http://127.0.0.1:9000/minio/health/live || wget -q --spider http://127.0.0.1:9000/minio/health/live"], interval: 5s, retries: 20}
+    mem_limit: 300m
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: start-dev --import-realm
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak_db
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak_pwd
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+    volumes: [./deploy/keycloak/medvision-realm.json:/opt/keycloak/data/import/medvision-realm.json:ro]
+    ports: ["8180:8080"]
+    depends_on: {postgres: {condition: service_healthy}}
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      retries: 30
+    mem_limit: 900m
+
+  # ------------------------------------------------------------ infrastructure Spring Cloud
+  config-service:
+    <<: *spring
+    build: {context: ., dockerfile: deploy/spring.Dockerfile, args: {MODULE: config-service}}
+    depends_on: {}
+    healthcheck: {test: ["CMD", "wget", "-qO-", "http://localhost:8888/actuator/health"], interval: 10s, retries: 30}
+  discovery-service:
+    <<: *spring
+    build: {context: ., dockerfile: deploy/spring.Dockerfile, args: {MODULE: discovery-service}}
+    ports: ["8761:8761"]
+    depends_on: {}
+    healthcheck: {test: ["CMD", "wget", "-qO-", "http://localhost:8761/actuator/health"], interval: 10s, retries: 30}
+  api-gateway:
+    <<: *spring
+    build: {context: ., dockerfile: deploy/spring.Dockerfile, args: {MODULE: api-gateway}}
+    ports: ["${GATEWAY_PORT:-8080}:8080"]
+    depends_on:
+      config-service: {condition: service_healthy}
+      discovery-service: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+    healthcheck: {test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"], interval: 10s, retries: 30}
+
+  # ------------------------------------------------------------ services métier
+  exam-image-service:
+    <<: *spring
+    build: {context: ., dockerfile: deploy/spring.Dockerfile, args: {MODULE: exam-image-service}}
+    healthcheck: {test: ["CMD", "wget", "-qO-", "http://localhost:8081/actuator/health"], interval: 10s, retries: 30}
+  segmentation-service:
+    <<: *spring
+    build: {context: ., dockerfile: deploy/spring.Dockerfile, args: {MODULE: segmentation-service}}
+    # Service le plus chargé (décodage et comparaison de masques par requête) : sous 10 utilisateurs simultanés, le profil
+    # commun (420 Mo, SerialGC, C1 seul) passait ~7 % du temps en pauses GC (jusqu'à 0,7 s) -> plus de mémoire,
+    # ParallelGC et compilateur C2.
+    mem_limit: 768m
+    environment:
+      <<: *spring-env
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseParallelGC -Xss512k -Djava.security.egd=file:/dev/./urandom"
+    depends_on:
+      <<: *spring-deps
+      ai-inference: {condition: service_healthy}
+    healthcheck: {test: ["CMD", "wget", "-qO-", "http://localhost:8082/actuator/health"], interval: 10s, retries: 30}
+  mask-review-service:
+    <<: *spring
+    build: {context: ., dockerfile: deploy/spring.Dockerfile, args: {MODULE: mask-review-service}}
+    healthcheck: {test: ["CMD", "wget", "-qO-", "http://localhost:8083/actuator/health"], interval: 10s, retries: 30}
+  ai-inference:
+    build: {context: ../ai-inference}
+    environment:
+      MODELS_DIR: /models
+      API_KEY: ${AI_API_KEY:-medvision-internal-key}
+      TORCH_THREADS: "2"
+    volumes: [../../deep-learning/resultats/export_ai_inference:/models:ro]
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"], interval: 10s, retries: 30}
+    mem_limit: 1200m
+
+  # ------------------------------------------------------------ interface et observabilité
+  medvision-web:
+    build: {context: ../medvision-web}
+    ports: ["5173:80"]
+    depends_on: [api-gateway]
+  prometheus:
+    image: prom/prometheus:latest
+    volumes: [./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+    ports: ["9090:9090"]
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes: [./deploy/grafana/provisioning:/etc/grafana/provisioning:ro]
+    ports: ["${GRAFANA_PORT:-3000}:3000"]
+  zipkin:
+    image: openzipkin/zipkin:3
+    # stockage en mémoire + échantillonnage à 100 % : sans borne, Zipkin meurt (OutOfMemoryError) sous charge
+    environment:
+      MEM_MAX_SPANS: "100000"
+      JAVA_OPTS: "-Xms256m -Xmx768m -XX:+ExitOnOutOfMemoryError"
+    restart: unless-stopped
+    ports: ["9411:9411"]
+
+  # Test de charge (BNF3), hors démarrage normal : docker compose --profile load run --rm k6
+  k6:
+    image: grafana/k6:latest
+    profiles: [load]
+    environment:
+      GATEWAY_URL: http://api-gateway:8080
+      KEYCLOAK_URL: http://keycloak:8080      # émetteur du jeton = KC_HOSTNAME (localhost:8180), accepté par la passerelle
+      VUS: ${K6_VUS:-10}
+      DURATION: ${K6_DURATION:-2m}
+    volumes: [../e2e/load:/scripts:ro, ../e2e/reports:/reports]
+    command: run /scripts/predictions.js
+
+volumes:
+  pgdata:
+  miniodata:

@@ -1,0 +1,47 @@
+@startuml seq_1_import
+' SD1 — Import d'un examen (UC2) — interactions synchrones et asynchrones
+skinparam shadowing false
+skinparam defaultFontName Arial
+autonumber
+title SD1 — Importer un examen
+actor "Opérateur" as OP
+participant "medvision-web" as WEB
+participant "api-gateway" as GW
+participant "exam-image-service" as EX
+database "exam_db" as DB
+participant "MinIO" as S3
+queue "RabbitMQ" as MQ
+participant "segmentation-service" as SEG
+
+OP -> WEB : choisit l'image + métadonnées fictives
+WEB -> GW : POST /api/exams (multipart, Bearer JWT)
+GW -> GW : valider JWT (JWKS Keycloak)
+GW -> EX : POST /api/exams (TokenRelay)
+EX -> EX : @PreAuthorize(OPERATEUR|RADIOLOGUE|ADMIN)\nvalider DTO, MIME réel, taille
+alt fichier invalide
+  EX --> GW : 415 / 413 / 400 (ProblemDetail)
+  GW --> WEB : erreur
+else fichier valide
+  EX -> DB : SELECT par sha256
+  alt doublon
+    EX --> GW : 409 Conflict (id existant)
+  else nouvelle image
+    EX -> S3 : putObject(exam-images/{examId}.png)
+    S3 --> EX : OK
+    group transaction
+      EX -> DB : INSERT exam (IMPORTED), exam_image,\nexam_status_history
+      EX -> DB : INSERT outbox_event(exam.imported)
+    end
+    EX --> GW : 201 Created + Location
+    GW --> WEB : ExamResponse
+    WEB --> OP : examen affiché (statut IMPORTED)
+    ... relais outbox (toutes les 500 ms) ...
+    EX -> MQ : publish medvision.events / exam.imported
+    EX -> DB : UPDATE outbox_event.published_at
+    MQ -) SEG : exam.imported
+    opt autoSegment = true
+      SEG -> SEG : démarrer SD2 (trigger AUTO)
+    end
+  end
+end
+@enduml

@@ -1,0 +1,29 @@
+\chapter{État de l'art}\label{ch:etat}
+
+\section{Segmentation d'images biomédicales}
+La segmentation sémantique attribue une classe à chaque pixel. Les approches classiques reposent sur le seuillage --- par exemple la méthode d'Otsu~\cite{otsu1979}, qui choisit le seuil maximisant la variance inter-classes de l'histogramme --- ou sur des classifieurs de pixels nourris de descripteurs manuels (intensités lissées, texture, gradient), comme les forêts aléatoires~\cite{breiman2001rf}. Elles sont rapides et interprétables mais peinent sur l'échographie, où une lésion hypoéchogène peut avoir la même intensité qu'une ombre acoustique.
+
+Les réseaux entièrement convolutifs~\cite{long2015fcn} ont permis d'apprendre directement la correspondance image $\rightarrow$ masque. Un encodeur réduit la résolution pour capter le contexte ; un décodeur la restaure pour localiser.
+
+\section{U-Net}
+U-Net~\cite{ronneberger2015unet} ajoute des \emph{connexions de saut} qui concatènent, à chaque niveau, les cartes de l'encodeur avec celles du décodeur. Le décodeur récupère ainsi les détails fins perdus lors du sous-échantillonnage. Cette architecture symétrique, efficace avec peu de données annotées, est devenue la référence du domaine ; le cadre nnU-Net~\cite{isensee2021nnunet} montre qu'un U-Net bien configuré reste très compétitif.
+
+\section{U-Net++}
+U-Net++~\cite{zhou2018unetpp,zhou2020unetpp} part du constat que les cartes de l'encodeur et du décodeur reliées par une connexion de saut sont sémantiquement éloignées. Il insère des n\oe uds convolutifs intermédiaires $X^{i,j}$ : chaque n\oe ud reçoit toutes les sorties précédentes du même niveau ($X^{i,0},\dots,X^{i,j-1}$) et la sortie suréchantillonnée du niveau inférieur $X^{i+1,j-1}$ :
+\begin{equation}
+X^{i,j} = \mathcal{H}\Big(\big[\,X^{i,0},\dots,X^{i,j-1},\ \mathcal{U}(X^{i+1,j-1})\,\big]\Big),
+\end{equation}
+où $\mathcal{H}$ est un bloc de deux convolutions et $\mathcal{U}$ un suréchantillonnage. La sortie finale est $X^{0,d-1}$. Les auteurs proposent aussi une supervision profonde et l'élagage du réseau ; nous utilisons la version de base, sans supervision profonde, pour comparer à budget proche.
+
+\section{Autres familles}
+YOLO-seg (Ultralytics~\cite{ultralytics}) traite la segmentation \emph{par instance} : il détecte des boîtes puis prédit un masque par objet. C'est une alternative rapide, conçue pour des objets naturels plutôt que pour des contours flous.
+
+\section{Fonctions de perte et métriques}
+La perte d'entropie croisée binaire (BCE) traite chaque pixel indépendamment ; elle est dominée par le fond quand la lésion est petite. La perte Dice~\cite{milletari2016vnet} optimise directement le recouvrement :
+\begin{equation}
+\mathcal{L}_{\text{Dice}} = 1 - \frac{2\sum_i p_i y_i + \varepsilon}{\sum_i p_i + \sum_i y_i + \varepsilon}.
+\end{equation}
+Nous comparons BCE+Dice et Dice seul, comme le demande l'énoncé. Pour l'évaluation~\cite{taha2015metrics,maierhein2024metrics}, nous utilisons le coefficient de Dice $D = 2|P\cap Y|/(|P|+|Y|)$, l'IoU $J = |P\cap Y|/|P\cup Y|$ (avec $J = D/(2-D)$), la précision, le rappel, la mAP sur les instances et le taux de fausses alarmes sur les images normales.
+
+\section{Architecture microservices}
+Une architecture microservices découpe une application en services autonomes, alignés sur des capacités métier (\emph{bounded contexts}~\cite{evans2003ddd}), déployables indépendamment et possédant leurs données~\cite{newman2021building,richardson2018patterns}. Les patrons utilisés dans ce projet sont : passerelle d'API, découverte de services, configuration externalisée, \emph{database per service}, disjoncteur, \emph{transactional outbox}, consommateur idempotent et traçage distribué.

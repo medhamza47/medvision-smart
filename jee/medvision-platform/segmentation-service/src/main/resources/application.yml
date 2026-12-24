@@ -1,0 +1,42 @@
+server:
+  port: 8082
+spring:
+  application:
+    name: segmentation-service
+  config:
+    import: optional:configserver:${CONFIG_URL:http://config-service:8888}
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://postgres:5432/segmentation_db}
+    username: ${DB_USER:segmentation_user}
+    password: ${DB_PASSWORD:segmentation_pwd}
+  jpa:
+    hibernate.ddl-auto: validate
+    open-in-view: false
+  cloud:
+    circuitbreaker:
+      resilience4j:
+        enableSemaphoreDefaultBulkhead: true   # bulkhead sémaphore (voir resilience4j.bulkhead ci-dessous)
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 5000
+# Valeurs de repli si le Config Server est indisponible (mêmes valeurs que config-repo)
+resilience4j:
+  circuitbreaker:
+    instances:
+      aiInference:
+        sliding-window-size: 20
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+  timelimiter:
+    instances:
+      aiInference:
+        timeout-duration: 10s
+  bulkhead:
+    instances:
+      aiInference:
+        max-concurrent-calls: 4
+        max-wait-duration: 10s

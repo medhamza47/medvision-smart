@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Defs_P3" targetNamespace="http://medvision.smart/bpmn" exporter="generer_bpmn.py" exporterVersion="1.0">
+  <bpmn:collaboration id="Collab_P3">
+    <bpmn:participant id="Pool_P3" name="P3 — Revue experte du masque" processRef="Proc_P3" />
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_P3" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_P3">
+      <bpmn:lane id="Lane_P3_0" name="Radiologue (medvision-web)">
+        <bpmn:flowNodeRef>P3_queue</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P3_compare</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P3_gw</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P3_edit</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_P3_1" name="mask-review-service">
+        <bpmn:flowNodeRef>P3_start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P3_claim</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P3_save</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P3_evt</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P3_end</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_P3_2" name="segmentation-service">
+        <bpmn:flowNodeRef>P3_load</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P3_stats</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_P3_3" name="exam-image-service">
+        <bpmn:flowNodeRef>P3_exam</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="P3_start" name="Tâche TODO">
+      <bpmn:outgoing>Flow_P3_0</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="P3_queue" name="Consulter la file de revue">
+      <bpmn:incoming>Flow_P3_0</bpmn:incoming>
+      <bpmn:outgoing>Flow_P3_1</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="P3_claim" name="Prendre en charge (verrou optimiste)">
+      <bpmn:incoming>Flow_P3_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_P3_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="P3_load" name="Fournir résultats et URL des masques">
+      <bpmn:incoming>Flow_P3_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_P3_3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="P3_compare" name="Comparer les deux masques">
+      <bpmn:incoming>Flow_P3_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_P3_4</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="P3_gw" name="Décision ?">
+      <bpmn:incoming>Flow_P3_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_P3_5</bpmn:outgoing>
+      <bpmn:outgoing>Flow_P3_6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="P3_edit" name="Corriger le masque au pinceau">
+      <bpmn:incoming>Flow_P3_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_P3_7</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="P3_save" name="Enregistrer décision + audit">
+      <bpmn:incoming>Flow_P3_6</bpmn:incoming>
+      <bpmn:incoming>Flow_P3_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_P3_8</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:intermediateThrowEvent id="P3_evt" name="review.completed">
+      <bpmn:incoming>Flow_P3_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_P3_9</bpmn:outgoing>
+      <bpmn:outgoing>Flow_P3_10</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Msg_P3_evt" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:serviceTask id="P3_exam" name="Statut VALIDATED / REJECTED">
+      <bpmn:incoming>Flow_P3_9</bpmn:incoming>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="P3_stats" name="Mettre à jour l'accord par modèle">
+      <bpmn:incoming>Flow_P3_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_P3_11</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="P3_end" name="Revue terminée">
+      <bpmn:incoming>Flow_P3_11</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_P3_0" sourceRef="P3_start" targetRef="P3_queue" />
+    <bpmn:sequenceFlow id="Flow_P3_1" sourceRef="P3_queue" targetRef="P3_claim" />
+    <bpmn:sequenceFlow id="Flow_P3_2" sourceRef="P3_claim" targetRef="P3_load" />
+    <bpmn:sequenceFlow id="Flow_P3_3" sourceRef="P3_load" targetRef="P3_compare" />
+    <bpmn:sequenceFlow id="Flow_P3_4" sourceRef="P3_compare" targetRef="P3_gw" />
+    <bpmn:sequenceFlow id="Flow_P3_5" name="corriger" sourceRef="P3_gw" targetRef="P3_edit" />
+    <bpmn:sequenceFlow id="Flow_P3_6" name="valider / rejeter" sourceRef="P3_gw" targetRef="P3_save" />
+    <bpmn:sequenceFlow id="Flow_P3_7" sourceRef="P3_edit" targetRef="P3_save" />
+    <bpmn:sequenceFlow id="Flow_P3_8" sourceRef="P3_save" targetRef="P3_evt" />
+    <bpmn:sequenceFlow id="Flow_P3_9" sourceRef="P3_evt" targetRef="P3_exam" />
+    <bpmn:sequenceFlow id="Flow_P3_10" sourceRef="P3_evt" targetRef="P3_stats" />
+    <bpmn:sequenceFlow id="Flow_P3_11" sourceRef="P3_stats" targetRef="P3_end" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_P3">
+    <bpmndi:BPMNPlane id="Plane_P3" bpmnElement="Collab_P3">
+      <bpmndi:BPMNShape id="Pool_P3_di" bpmnElement="Pool_P3" isHorizontal="true">
+        <dc:Bounds x="120" y="40" width="1945" height="600" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_P3_0_di" bpmnElement="Lane_P3_0" isHorizontal="true">
+        <dc:Bounds x="150" y="40" width="1915" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_P3_1_di" bpmnElement="Lane_P3_1" isHorizontal="true">
+        <dc:Bounds x="150" y="190" width="1915" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_P3_2_di" bpmnElement="Lane_P3_2" isHorizontal="true">
+        <dc:Bounds x="150" y="340" width="1915" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_P3_3_di" bpmnElement="Lane_P3_3" isHorizontal="true">
+        <dc:Bounds x="150" y="490" width="1915" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P3_start_di" bpmnElement="P3_start">
+        <dc:Bounds x="192" y="247" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="162" y="287" width="96" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P3_queue_di" bpmnElement="P3_queue">
+        <dc:Bounds x="315" y="75" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P3_claim_di" bpmnElement="P3_claim">
+        <dc:Bounds x="480" y="225" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P3_load_di" bpmnElement="P3_load">
+        <dc:Bounds x="645" y="375" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P3_compare_di" bpmnElement="P3_compare">
+        <dc:Bounds x="810" y="75" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P3_gw_di" bpmnElement="P3_gw" isMarkerVisible="true">
+        <dc:Bounds x="1010" y="90" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="980" y="144" width="110" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P3_edit_di" bpmnElement="P3_edit">
+        <dc:Bounds x="1140" y="75" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P3_save_di" bpmnElement="P3_save">
+        <dc:Bounds x="1305" y="225" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P3_evt_di" bpmnElement="P3_evt">
+        <dc:Bounds x="1512" y="247" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1482" y="287" width="96" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P3_exam_di" bpmnElement="P3_exam">
+        <dc:Bounds x="1635" y="525" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P3_stats_di" bpmnElement="P3_stats">
+        <dc:Bounds x="1635" y="375" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P3_end_di" bpmnElement="P3_end">
+        <dc:Bounds x="1842" y="247" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1812" y="287" width="96" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_P3_0_di" bpmnElement="Flow_P3_0">
+        <di:waypoint x="228" y="265" />
+        <di:waypoint x="272" y="265" />
+        <di:waypoint x="272" y="115" />
+        <di:waypoint x="315" y="115" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P3_1_di" bpmnElement="Flow_P3_1">
+        <di:waypoint x="435" y="115" />
+        <di:waypoint x="458" y="115" />
+        <di:waypoint x="458" y="265" />
+        <di:waypoint x="480" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P3_2_di" bpmnElement="Flow_P3_2">
+        <di:waypoint x="600" y="265" />
+        <di:waypoint x="622" y="265" />
+        <di:waypoint x="622" y="415" />
+        <di:waypoint x="645" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P3_3_di" bpmnElement="Flow_P3_3">
+        <di:waypoint x="765" y="415" />
+        <di:waypoint x="788" y="415" />
+        <di:waypoint x="788" y="115" />
+        <di:waypoint x="810" y="115" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P3_4_di" bpmnElement="Flow_P3_4">
+        <di:waypoint x="930" y="115" />
+        <di:waypoint x="1010" y="115" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P3_5_di" bpmnElement="Flow_P3_5">
+        <di:waypoint x="1060" y="115" />
+        <di:waypoint x="1140" y="115" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1066" y="93" width="70" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P3_6_di" bpmnElement="Flow_P3_6">
+        <di:waypoint x="1035" y="140" />
+        <di:waypoint x="1035" y="265" />
+        <di:waypoint x="1305" y="265" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1041" y="118" width="70" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P3_7_di" bpmnElement="Flow_P3_7">
+        <di:waypoint x="1260" y="115" />
+        <di:waypoint x="1282" y="115" />
+        <di:waypoint x="1282" y="265" />
+        <di:waypoint x="1305" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P3_8_di" bpmnElement="Flow_P3_8">
+        <di:waypoint x="1425" y="265" />
+        <di:waypoint x="1512" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P3_9_di" bpmnElement="Flow_P3_9">
+        <di:waypoint x="1548" y="265" />
+        <di:waypoint x="1592" y="265" />
+        <di:waypoint x="1592" y="565" />
+        <di:waypoint x="1635" y="565" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P3_10_di" bpmnElement="Flow_P3_10">
+        <di:waypoint x="1548" y="265" />
+        <di:waypoint x="1592" y="265" />
+        <di:waypoint x="1592" y="415" />
+        <di:waypoint x="1635" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P3_11_di" bpmnElement="Flow_P3_11">
+        <di:waypoint x="1755" y="415" />
+        <di:waypoint x="1798" y="415" />
+        <di:waypoint x="1798" y="265" />
+        <di:waypoint x="1842" y="265" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

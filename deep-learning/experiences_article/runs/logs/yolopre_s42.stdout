@@ -1,0 +1,87 @@
+=== yolopre_s42 (yolopre, seed 42, 128px) ===
+Creating new Ultralytics Settings v0.0.8 file  
+View Ultralytics Settings with 'yolo settings' or at 'C:\Users\asus\Desktop\projet jee-deeplearning\deep-learning\experiences_article\runs\ultralytics_config\Ultralytics\settings.json'
+Update Settings with 'yolo settings key=value', i.e. 'yolo settings runs_dir=path/to/dir'. For help see https://docs.ultralytics.com/usage/settings.
+WARNING Download failure, retrying 1/3 in 5s https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n-seg.pt... HTTPSConnectionPool(host='github.com', port=443): Max retries exceeded with url: /ultralytics/assets/releases/download/v8.4.0/yolo11n-seg.pt (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:997)')))
+WARNING Download failure, retrying 2/3 in 10s https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n-seg.pt... HTTPSConnectionPool(host='github.com', port=443): Max retries exceeded with url: /ultralytics/assets/releases/download/v8.4.0/yolo11n-seg.pt (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:997)')))
+WARNING Download failure, retrying 3/3 in 20s https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n-seg.pt... HTTPSConnectionPool(host='github.com', port=443): Max retries exceeded with url: /ultralytics/assets/releases/download/v8.4.0/yolo11n-seg.pt (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:997)')))
+Traceback (most recent call last):
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\urllib3\connectionpool.py", line 464, in _make_request
+    self._validate_conn(conn)
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\urllib3\connectionpool.py", line 1093, in _validate_conn
+    conn.connect()
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\urllib3\connection.py", line 796, in connect
+    sock_and_verified = _ssl_wrap_socket_and_match_hostname(
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\urllib3\connection.py", line 975, in _ssl_wrap_socket_and_match_hostname
+    ssl_sock = ssl_wrap_socket(
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\urllib3\util\ssl_.py", line 483, in ssl_wrap_socket
+    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls, server_hostname)
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\urllib3\util\ssl_.py", line 527, in _ssl_wrap_socket_impl
+    return ssl_context.wrap_socket(sock, server_hostname=server_hostname)
+  File "C:\Program Files\Python310\lib\ssl.py", line 512, in wrap_socket
+    return self.sslsocket_class._create(
+  File "C:\Program Files\Python310\lib\ssl.py", line 1070, in _create
+    self.do_handshake()
+  File "C:\Program Files\Python310\lib\ssl.py", line 1341, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:997)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\urllib3\connectionpool.py", line 787, in urlopen
+    response = self._make_request(
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\urllib3\connectionpool.py", line 488, in _make_request
+    raise new_e
+urllib3.exceptions.SSLError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:997)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\requests\adapters.py", line 644, in send
+    resp = conn.urlopen(
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\urllib3\connectionpool.py", line 841, in urlopen
+    retries = retries.increment(
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\urllib3\util\retry.py", line 535, in increment
+    raise MaxRetryError(_pool, url, reason) from reason  # type: ignore[arg-type]
+urllib3.exceptions.MaxRetryError: HTTPSConnectionPool(host='github.com', port=443): Max retries exceeded with url: /ultralytics/assets/releases/download/v8.4.0/yolo11n-seg.pt (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:997)')))
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\ultralytics\utils\downloads.py", line 407, in safe_download
+    with requests.get(url, stream=True, headers=headers, timeout=(30, 300)) as response:
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\requests\api.py", line 73, in get
+    return request("get", url, params=params, **kwargs)
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\requests\api.py", line 59, in request
+    return session.request(method=method, url=url, **kwargs)
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\requests\sessions.py", line 589, in request
+    resp = self.send(prep, **send_kwargs)
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\requests\sessions.py", line 703, in send
+    r = adapter.send(request, **kwargs)
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\requests\adapters.py", line 675, in send
+    raise SSLError(e, request=request)
+requests.exceptions.SSLError: HTTPSConnectionPool(host='github.com', port=443): Max retries exceeded with url: /ultralytics/assets/releases/download/v8.4.0/yolo11n-seg.pt (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:997)')))
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\asus\Desktop\projet jee-deeplearning\deep-learning\experiences_article\run.py", line 211, in <module>
+    main(sys.argv[1])
+  File "C:\Users\asus\Desktop\projet jee-deeplearning\deep-learning\experiences_article\run.py", line 163, in main
+    model = YOLO('yolo11n-seg.pt' if pretrained else 'yolo11n-seg.yaml')
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\ultralytics\models\yolo\model.py", line 84, in __init__
+    super().__init__(model=model, task=task, verbose=verbose)
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\ultralytics\engine\model.py", line 138, in __init__
+    self._load(model, task=task)
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\ultralytics\engine\model.py", line 253, in _load
+    self.model, self.ckpt = load_checkpoint(weights)
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\ultralytics\nn\tasks.py", line 2035, in load_checkpoint
+    ckpt, weight = torch_safe_load(weight)  # load ckpt
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\ultralytics\nn\tasks.py", line 1901, in torch_safe_load
+    file = attempt_download_asset(weight)  # search online if missing locally
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\ultralytics\utils\downloads.py", line 623, in attempt_download_asset
+    safe_download(url=f"{download_url}/{release}/{name}", file=file, min_bytes=1e5, **kwargs)
+  File "C:\Users\asus\AppData\Roaming\Python\Python310\site-packages\ultralytics\utils\downloads.py", line 489, in safe_download
+    raise ConnectionError(emojis(f"❌  Download failure for {uri}. {limit}{e}")) from e
+ConnectionError:   Download failure for https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n-seg.pt. Retry limit reached. HTTPSConnectionPool(host='github.com', port=443): Max retries exceeded with url: /ultralytics/assets/releases/download/v8.4.0/yolo11n-seg.pt (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:997)')))

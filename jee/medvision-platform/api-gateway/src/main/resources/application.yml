@@ -1,0 +1,15 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: api-gateway
+  config:
+    import: optional:configserver:${CONFIG_URL:http://config-service:8888}
+  codec:
+    max-in-memory-size: 20MB
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            response-timeout: 60s

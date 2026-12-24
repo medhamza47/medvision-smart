@@ -1,0 +1,52 @@
+@startuml deploiement
+' MedVision Smart — Vue de déploiement Docker Compose (MVP)
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+title MedVision Smart — Déploiement Docker Compose
+
+node "Poste / serveur Docker" {
+  node "réseau public (ports exposés)" {
+    artifact "medvision-web\n(nginx) :5173" as WEB
+    artifact "api-gateway :8080" as GW
+    artifact "keycloak :8180" as KC
+    artifact "grafana :3000" as GRAF
+  }
+  node "réseau interne medvision-net (non exposé)" {
+    artifact "discovery-service :8761" as EUR
+    artifact "config-service :8888" as CFG
+    artifact "exam-image-service :8081" as EX
+    artifact "segmentation-service :8082" as SEG
+    artifact "mask-review-service :8083" as REV
+    artifact "ai-inference :8000\nvolume ./models (lecture seule)" as AI
+    database "postgres:16\nexam_db · segmentation_db\nreview_db · keycloak_db" as PG
+    artifact "minio :9000 / :9001" as S3
+    queue "rabbitmq:3-management\n:5672 / :15672" as MQ
+    artifact "prometheus :9090" as PROM
+    artifact "zipkin :9411" as ZIP
+  }
+}
+
+WEB --> GW
+WEB --> KC
+GW --> EX
+GW --> SEG
+GW --> REV
+SEG --> AI
+EX --> PG
+SEG --> PG
+REV --> PG
+KC --> PG
+EX --> S3
+SEG --> S3
+REV --> S3
+EX --> MQ
+SEG --> MQ
+REV --> MQ
+GRAF --> PROM
+note bottom of AI
+  Démarrage : uvicorn app:app
+  Charge unet.torchscript.pt, unetpp.torchscript.pt
+  et preprocessing.json produits par le notebook.
+end note
+@enduml

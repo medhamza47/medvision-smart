@@ -1,0 +1,41 @@
+\chapter{Annexes}
+
+\section{Arborescence du dépôt}
+\begin{lstlisting}
+deep-learning/   MedVision_Etape1_SAI3.ipynb, exporter_resultats.py, resultats/, medvision_research/
+jee/             medvision-platform/, ai-inference/, medvision-web/, e2e/, infra/
+docs/
+  01_conception/
+    sprint1_architecture/          SPRINT1_Architecture_Microservices.md, diagrammes/*.puml
+    sprint2_conception_detaillee/  SPRINT2_Conception_Detaillee.md, bpmn/, uml/, sql/
+  02_livrables/
+    article/                       article IEEE (anglais)
+    rapport/                       ce rapport (français)
+equipe/          hors code : consignes/, remarques_encadrants/, suivi/ (état, prompts, soutenance)
+\end{lstlisting}
+
+\section{Reproduire les résultats}
+\begin{enumerate}
+  \item Installer Python 3.10--3.12 puis \texttt{pip install -r deep-learning/requirements.txt}.
+  \item Ouvrir \texttt{MedVision\_Etape1\_SAI3.ipynb}, choisir \texttt{PROFIL = 'standard'} et exécuter toutes les cellules (environ deux heures sur CPU).
+  \item Lancer \texttt{python deep-learning/exporter\_resultats.py} : les tableaux et figures de ce rapport sont régénérés.
+\end{enumerate}
+
+\section{Hyperparamètres retenus}
+\begin{table}[H]
+\centering\small
+\caption{Hyperparamètres retenus sur la validation}\label{tab:hyper}
+\tabHyper
+\end{table}
+
+\section{Figures complémentaires}
+\begin{figure}[H]
+\centering
+\imageouCadre{figures/02_exemples.png}{0.9\linewidth}{Figure produite par le notebook}
+\caption{Exemples d'images et de masques de la partition d'entraînement}
+\end{figure}
+\begin{figure}[H]
+\centering
+\imageouCadre{figures/05_confusion_pixel.png}{\linewidth}{Figure produite par le notebook}
+\caption{Matrices de confusion pixel (test, normalisées par ligne)}
+\end{figure}

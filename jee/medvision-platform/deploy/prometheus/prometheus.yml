@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 10s
+scrape_configs:
+  - job_name: spring
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['api-gateway:8080', 'exam-image-service:8081', 'segmentation-service:8082', 'mask-review-service:8083']
+  - job_name: ai-inference
+    metrics_path: /metrics/
+    static_configs:
+      - targets: ['ai-inference:8000']
+  - job_name: rabbitmq
+    metrics_path: /metrics/per-object   # métriques par file (dont les DLQ)
+    static_configs:
+      - targets: ['rabbitmq:15692']

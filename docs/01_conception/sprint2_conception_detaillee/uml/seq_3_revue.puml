@@ -1,0 +1,57 @@
+@startuml seq_3_revue
+' SD3 — Revue experte et validation (UC9, UC10, UC11)
+skinparam shadowing false
+skinparam defaultFontName Arial
+autonumber
+title SD3 — Revue experte d'un masque
+actor "Radiologue" as RAD
+participant "medvision-web" as WEB
+participant "api-gateway" as GW
+participant "mask-review-service" as REV
+participant "segmentation-service" as SEG
+participant "MinIO" as S3
+database "review_db" as DB
+queue "RabbitMQ" as MQ
+participant "exam-image-service" as EX
+
+RAD -> WEB : ouvrir la file de revue
+WEB -> GW : GET /api/reviews?status=TODO&sort=priority
+GW -> REV : GET /api/reviews
+REV --> WEB : Page<ReviewTaskSummary>
+RAD -> WEB : « Prendre en charge »
+WEB -> GW : POST /api/reviews/{id}/claim
+GW -> REV : claim
+REV -> DB : UPDATE review_task SET IN_PROGRESS,\nassigned_to WHERE version = v
+alt déjà prise
+  REV --> WEB : 409 Conflict
+else OK
+  REV -> DB : INSERT audit (CLAIMED)
+  REV -> SEG : Feign GET /api/predictions/{jobId}
+  SEG --> REV : résultats + clés des masques
+  REV -> SEG : Feign GET …/masks/{model}/url (×2)
+  SEG --> REV : URL présignées (5 min)
+  REV --> WEB : ReviewTaskDetail
+  WEB -> S3 : GET image + masques (URL présignées)
+  WEB --> RAD : superposition U-Net (vert) / U-Net++ (orange)
+  alt masque correct
+    RAD -> WEB : Valider (modèle choisi)
+  else masque imparfait (UC11)
+    RAD -> WEB : corriger au pinceau puis Enregistrer
+  else aucun masque acceptable
+    RAD -> WEB : Rejeter + commentaire
+  end
+  WEB -> GW : POST /api/reviews/{id}/decision (multipart)
+  GW -> REV : decision
+  opt CORRECTED
+    REV -> S3 : putObject(corrected-masks/{taskId}.png)
+  end
+  group transaction
+    REV -> DB : INSERT review_decision, audit (DECIDED)\nUPDATE task DONE
+    REV -> DB : INSERT outbox(review.completed)
+  end
+  REV --> WEB : 200 ReviewDecisionResponse
+  REV -> MQ : publish review.completed
+  MQ -) EX : statut VALIDATED / REJECTED
+  MQ -) SEG : incrémenter ModelFeedbackStat
+end
+@enduml

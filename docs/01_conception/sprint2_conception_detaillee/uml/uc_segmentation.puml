@@ -1,0 +1,37 @@
+@startuml uc_segmentation
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+title segmentation-service — Cas d'utilisation
+actor "Opérateur" as OP
+actor "Radiologue" as RAD
+actor "Data scientist" as DS
+actor "ai-inference" as AI <<système>>
+actor "RabbitMQ\n(exam.imported)" as MQ <<système>>
+rectangle "segmentation-service" {
+  usecase "Lancer une segmentation\ncomparative" as A
+  usecase "Vérifier l'examen\n(exam-image-service)" as A1
+  usecase "Prédire un masque\npar modèle" as A2
+  usecase "Calculer les métriques\n(surface, Dice, IoU,\nDice inter-modèles)" as A3
+  usecase "Consulter un résultat\net ses masques" as B
+  usecase "Relancer un job échoué" as C
+  usecase "Consulter le catalogue\ndes modèles" as D
+  usecase "Consulter les statistiques\nd'accord par modèle" as E
+  usecase "Segmentation automatique" as F
+}
+OP --> A
+RAD --> A
+OP --> B
+RAD --> B
+OP --> C
+DS --> D
+DS --> E
+MQ --> F
+A ..> A1 : <<include>>
+A ..> A2 : <<include>>
+A ..> A3 : <<include>>
+F ..> A : <<include>>
+C ..> A2 : <<include>>
+A2 --> AI
+@enduml

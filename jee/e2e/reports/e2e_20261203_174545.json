@@ -1,0 +1,694 @@
+{
+  "checks": [
+    {
+      "check": "sans jeton -> 401",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "opérateur sur /api/reviews -> 403",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "/internal/** refusé par la passerelle",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "import BUSI -> 202",
+      "ok": true,
+      "detail": "5 importés, 0 ignorés"
+    },
+    {
+      "check": "import d'un examen -> 201 + Location",
+      "ok": true,
+      "detail": "EX-2026-000006"
+    },
+    {
+      "check": "doublon -> 409",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "fichier non image -> 415",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "champ identifiant refusé -> 400",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "code pseudonyme invalide -> 400",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "radiologue ne peut pas supprimer -> 403",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "prédiction 87f17dde -> 201",
+      "ok": true,
+      "detail": "PARTIAL"
+    },
+    {
+      "check": "prédiction a0a32843 -> 201",
+      "ok": true,
+      "detail": "COMPLETED"
+    },
+    {
+      "check": "prédiction cdfb35c2 -> 201",
+      "ok": true,
+      "detail": "COMPLETED"
+    },
+    {
+      "check": "prédiction 198816af -> 201",
+      "ok": true,
+      "detail": "COMPLETED"
+    },
+    {
+      "check": "prédiction 28da3d8c -> 201",
+      "ok": true,
+      "detail": "COMPLETED"
+    },
+    {
+      "check": "examen inconnu -> 404",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "image servie par URL présignée identique à l'original",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "image servie par URL présignée identique à l'original",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "image servie par URL présignée identique à l'original",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "image servie par URL présignée identique à l'original",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "image servie par URL présignée identique à l'original",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "Dice plateforme = Dice service d'IA direct",
+      "ok": true,
+      "detail": "écart max 4.92e-06 sur 7 masques"
+    },
+    {
+      "check": "une tâche de revue créée par segmentation (événement)",
+      "ok": false,
+      "detail": "0/5"
+    },
+    {
+      "check": "latence POST /api/predictions (2 modèles) mesurée",
+      "ok": true,
+      "detail": "médiane 512 ms, p95 1138 ms (n=20) ; ai-inference seul : médiane 2157 ms, p95 2374 ms"
+    },
+    {
+      "check": "IA indisponible -> 503 (ProblemDetail)",
+      "ok": true,
+      "detail": "[503, 503, 503, 503, 503, 503]"
+    },
+    {
+      "check": "jobs FAILED historisés",
+      "ok": true,
+      "detail": "6 jobs"
+    },
+    {
+      "check": "statut de l'examen restauré (segmentation.failed)",
+      "ok": true,
+      "detail": "IN_REVIEW"
+    },
+    {
+      "check": "relance après rétablissement -> 201",
+      "ok": false,
+      "detail": "401"
+    }
+  ],
+  "log": [
+    {
+      "step": "no-token",
+      "method": "GET",
+      "url": "/api/exams",
+      "status": 401,
+      "ms": 130.8,
+      "body": "",
+      "note": ""
+    },
+    {
+      "step": "forbidden",
+      "method": "GET",
+      "url": "/api/reviews",
+      "status": 403,
+      "ms": 1354.9,
+      "body": {
+        "type": "https://medvision.smart/errors/forbidden",
+        "title": "Accès refusé",
+        "status": 403,
+        "detail": "Rôle insuffisant",
+        "instance": "/api/reviews",
+        "traceId": "6b119b5253bb082ef55296bbef89ce03"
+      },
+      "note": ""
+    },
+    {
+      "step": "internal",
+      "method": "GET",
+      "url": "/internal/exams/x/image-location",
+      "status": 403,
+      "ms": 43.1,
+      "body": "",
+      "note": ""
+    },
+    {
+      "step": "busi-import",
+      "method": "POST",
+      "url": "/api/data/import",
+      "status": 202,
+      "ms": 4071.8,
+      "body": {
+        "imported": 5,
+        "skipped": 0,
+        "examIds": [
+          "87f17dde-ce6e-48e3-a4c4-142237cf29e8",
+          "a0a32843-7bf4-4615-952c-aeb0bc0d21bd",
+          "cdfb35c2-3511-48ab-b676-6e051e713110",
+          "198816af-3d5d-4eae-b861-37523ebe6c3b",
+          "28da3d8c-d259-4e20-9114-b554051c67a5"
+        ],
+        "errors": []
+      },
+      "note": ""
+    },
+    {
+      "step": "upload",
+      "method": "POST",
+      "url": "/api/exams",
+      "status": 201,
+      "ms": 865.9,
+      "body": {
+        "id": "9f65aa4a-303a-45a2-b769-e0e2c8e7084c",
+        "code": "EX-2026-000006",
+        "pseudoPatientCode": "P-9001",
+        "referenceCategory": "BENIGN",
+        "acquisitionDate": "2026-11-20",
+        "status": "IMPORTED",
+        "source": "UPLOAD",
+        "image": {
+          "width": 646,
+          "height": 610,
+          "contentType": "image/png",
+          "sizeBytes": 370470
+        },
+        "hasReferenceMask": false,
+        "createdBy": "operateur1",
+        "createdAt": "2026-12-03T16:39:52.841854864Z",
+        "updatedAt": "2026-12-03T16:39:52.841856217Z"
+      },
+      "note": ""
+    },
+    {
+      "step": "duplicate",
+      "method": "POST",
+      "url": "/api/exams",
+      "status": 409,
+      "ms": 247.7,
+      "body": {
+        "type": "https://medvision.smart/errors/duplicate-image",
+        "title": "Conflict",
+        "status": 409,
+        "detail": "Image déjà importée (examen EX-2026-000006, id 9f65aa4a-303a-45a2-b769-e0e2c8e7084c)",
+        "instance": "/api/exams",
+        "traceId": "6b119b590790ef908f4194b69e2bedb7"
+      },
+      "note": ""
+    },
+    {
+      "step": "bad-mime",
+      "method": "POST",
+      "url": "/api/exams",
+      "status": 415,
+      "ms": 656.7,
+      "body": {
+        "type": "https://medvision.smart/errors/unsupported-media-type",
+        "title": "Unsupported Media Type",
+        "status": 415,
+        "detail": "Seules les images PNG et JPEG sont acceptées (signature du fichier)",
+        "instance": "/api/exams",
+        "traceId": "6b119b59312cb936eeaac9967aed3275"
+      },
+      "note": ""
+    },
+    {
+      "step": "identifying-field",
+      "method": "POST",
+      "url": "/api/exams",
+      "status": 400,
+      "ms": 98.7,
+      "body": {
+        "type": "https://medvision.smart/errors/bad-request",
+        "title": "Requête invalide",
+        "status": 400,
+        "detail": "JSON parse error: Unrecognized field \"patientName\" (class com.medvision.examimage.dto.Dtos$ExamCreateRequest), not marked as ignorable",
+        "instance": "/api/exams",
+        "traceId": "6b119b5a3a464fa86e98e9c151c7afd2"
+      },
+      "note": ""
+    },
+    {
+      "step": "bad-pseudo",
+      "method": "POST",
+      "url": "/api/exams",
+      "status": 400,
+      "ms": 166.3,
+      "body": {
+        "type": "https://medvision.smart/errors/validation",
+        "title": "Requête invalide",
+        "status": 400,
+        "detail": "Champs invalides",
+        "instance": "/api/exams",
+        "traceId": "6b119b5a6ae3f19a0e830833e1362b86",
+        "errors": [
+          {
+            "message": "format attendu : P-0000 (code pseudonyme)",
+            "field": "pseudoPatientCode"
+          }
+        ]
+      },
+      "note": ""
+    },
+    {
+      "step": "delete-forbidden",
+      "method": "DELETE",
+      "url": "/api/exams/9f65aa4a-303a-45a2-b769-e0e2c8e7084c",
+      "status": 403,
+      "ms": 154.8,
+      "body": {
+        "type": "https://medvision.smart/errors/forbidden",
+        "title": "Accès refusé",
+        "status": 403,
+        "detail": "Rôle insuffisant",
+        "instance": "/api/exams/9f65aa4a-303a-45a2-b769-e0e2c8e7084c",
+        "traceId": "6b119b5af24e8b9aeaaef2adaa6fe60d"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 201,
+      "ms": 18077.5,
+      "body": {
+        "id": "0ef5dc4e-9a69-45c2-a5dc-9034caff9d6c",
+        "examId": "87f17dde-ce6e-48e3-a4c4-142237cf29e8",
+        "status": "PARTIAL",
+        "interModelDice": null,
+        "results": [
+          {
+            "resultId": "37247c79-7d68-4bdd-91e2-3eb1177c2cbb",
+            "model": "UNETPP",
+            "modelVersion": "unetpp_b32-seed42-20261203",
+            "threshold": 0.7,
+            "latencyMs": 2303.519,
+            "lesionRatio": 0.101792,
+            "meanConfidence": 0.91719,
+            "componentCount": 1,
+            "diceVsReference": 0.64692,
+            "iouVsReference": 0.4781
+          }
+        ],
+        "requestedBy": "operateur1",
+        "errorCode": "AI_UNAVAILABLE",
+        "errorMessage": "délai dépassé",
+        "createdAt": "2026-12-03T16:39:57.947143Z",
+        "completedAt": "2026-12-03T16:40:12.300812252Z"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 201,
+      "ms": 2203.3,
+      "body": {
+        "id": "241528c9-f435-4abe-bd66-9cb75a1da1b4",
+        "examId": "a0a32843-7bf4-4615-952c-aeb0bc0d21bd",
+        "status": "COMPLETED",
+        "interModelDice": 0.86135,
+        "results": [
+          {
+            "resultId": "269f1c86-69e0-4637-84db-e0759edceaeb",
+            "model": "UNET",
+            "modelVersion": "unet_b35_matched-seed42-20261203",
+            "threshold": 0.55,
+            "latencyMs": 624.23,
+            "lesionRatio": 0.16637,
+            "meanConfidence": 0.93336,
+            "componentCount": 1,
+            "diceVsReference": 0.75786,
+            "iouVsReference": 0.61013
+          },
+          {
+            "resultId": "965e99a8-044d-49e8-a23f-03c123dc8317",
+            "model": "UNETPP",
+            "modelVersion": "unetpp_b32-seed42-20261203",
+            "threshold": 0.7,
+            "latencyMs": 712.267,
+            "lesionRatio": 0.209241,
+            "meanConfidence": 0.94023,
+            "componentCount": 2,
+            "diceVsReference": 0.66482,
+            "iouVsReference": 0.49792
+          }
+        ],
+        "requestedBy": "operateur1",
+        "errorCode": null,
+        "errorMessage": null,
+        "createdAt": "2026-12-03T16:40:12.861779Z",
+        "completedAt": "2026-12-03T16:40:14.724627426Z"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 201,
+      "ms": 958.3,
+      "body": {
+        "id": "d03a74f8-9c30-4179-ba61-b3dc1fdcb4e4",
+        "examId": "cdfb35c2-3511-48ab-b676-6e051e713110",
+        "status": "COMPLETED",
+        "interModelDice": 0.74512,
+        "results": [
+          {
+            "resultId": "250626a7-78c0-4ed3-a23c-aa9b25618772",
+            "model": "UNET",
+            "modelVersion": "unet_b35_matched-seed42-20261203",
+            "threshold": 0.55,
+            "latencyMs": 329.265,
+            "lesionRatio": 0.057745,
+            "meanConfidence": 0.83959,
+            "componentCount": 1,
+            "diceVsReference": 0.71866,
+            "iouVsReference": 0.56087
+          },
+          {
+            "resultId": "355b6af4-8cfa-4b05-a3fe-31f0ad7a00cc",
+            "model": "UNETPP",
+            "modelVersion": "unetpp_b32-seed42-20261203",
+            "threshold": 0.7,
+            "latencyMs": 120.006,
+            "lesionRatio": 0.096955,
+            "meanConfidence": 0.91668,
+            "componentCount": 1,
+            "diceVsReference": 0.67043,
+            "iouVsReference": 0.50425
+          }
+        ],
+        "requestedBy": "operateur1",
+        "errorCode": null,
+        "errorMessage": null,
+        "createdAt": "2026-12-03T16:40:14.938310Z",
+        "completedAt": "2026-12-03T16:40:15.696421252Z"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 201,
+      "ms": 881.1,
+      "body": {
+        "id": "8325c385-03a2-4aa1-ab9e-60387dc0f66f",
+        "examId": "198816af-3d5d-4eae-b861-37523ebe6c3b",
+        "status": "COMPLETED",
+        "interModelDice": 0.0,
+        "results": [
+          {
+            "resultId": "c5c4feeb-a0ba-4708-8ee9-a0d39029648c",
+            "model": "UNET",
+            "modelVersion": "unet_b35_matched-seed42-20261203",
+            "threshold": 0.55,
+            "latencyMs": 63.906,
+            "lesionRatio": 0.0,
+            "meanConfidence": 0.93868,
+            "componentCount": 0,
+            "diceVsReference": 0.0,
+            "iouVsReference": 0.0
+          },
+          {
+            "resultId": "897ee637-b1fc-45ee-a572-f64896a78dfe",
+            "model": "UNETPP",
+            "modelVersion": "unetpp_b32-seed42-20261203",
+            "threshold": 0.7,
+            "latencyMs": 359.681,
+            "lesionRatio": 0.021981,
+            "meanConfidence": 0.78269,
+            "componentCount": 1,
+            "diceVsReference": 0.44332,
+            "iouVsReference": 0.28478
+          }
+        ],
+        "requestedBy": "operateur1",
+        "errorCode": null,
+        "errorMessage": null,
+        "createdAt": "2026-12-03T16:40:15.906224Z",
+        "completedAt": "2026-12-03T16:40:16.596905114Z"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 201,
+      "ms": 872.7,
+      "body": {
+        "id": "326b57e5-7d2a-4e5e-b3c8-db13db726bc6",
+        "examId": "28da3d8c-d259-4e20-9114-b554051c67a5",
+        "status": "COMPLETED",
+        "interModelDice": 1.0,
+        "results": [
+          {
+            "resultId": "d6e3161f-7471-4413-9e8c-0d6f58bb9695",
+            "model": "UNET",
+            "modelVersion": "unet_b35_matched-seed42-20261203",
+            "threshold": 0.55,
+            "latencyMs": 115.414,
+            "lesionRatio": 0.0,
+            "meanConfidence": 0.91845,
+            "componentCount": 0,
+            "diceVsReference": 1.0,
+            "iouVsReference": 1.0
+          },
+          {
+            "resultId": "3ce85708-6b1a-4ffe-a45f-864139b8db97",
+            "model": "UNETPP",
+            "modelVersion": "unetpp_b32-seed42-20261203",
+            "threshold": 0.7,
+            "latencyMs": 199.976,
+            "lesionRatio": 0.0,
+            "meanConfidence": 0.90191,
+            "componentCount": 0,
+            "diceVsReference": 1.0,
+            "iouVsReference": 1.0
+          }
+        ],
+        "requestedBy": "operateur1",
+        "errorCode": null,
+        "errorMessage": null,
+        "createdAt": "2026-12-03T16:40:16.779587Z",
+        "completedAt": "2026-12-03T16:40:17.473459054Z"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict-404",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 404,
+      "ms": 209.5,
+      "body": {
+        "type": "https://medvision.smart/errors/not-found",
+        "title": "Not Found",
+        "status": 404,
+        "detail": "Examen 00000000-0000-0000-0000-000000000000 introuvable",
+        "instance": "/api/predictions",
+        "traceId": "6b119b71143b00f224957aba4f77b152"
+      },
+      "note": ""
+    },
+    {
+      "step": "latency",
+      "api_ms": [
+        1137.385,
+        1060.105,
+        955.083,
+        1144.995,
+        1046.229,
+        826.751,
+        713.945,
+        614.159,
+        376.05499999999995,
+        465.87800000000004,
+        319.81,
+        373.23,
+        398.155,
+        391.73,
+        557.481,
+        395.756,
+        341.281,
+        375.065,
+        372.793,
+        579.36
+      ],
+      "ai_ms": [
+        2318.821,
+        2327.207,
+        2342.7039999999997,
+        2353.995,
+        2432.372,
+        2316.165,
+        2371.391,
+        2117.8430000000003,
+        2331.598,
+        2121.939,
+        2115.2259999999997,
+        2157.4680000000003,
+        2127.2709999999997,
+        2155.568,
+        2149.2960000000003,
+        2124.2450000000003,
+        2101.369,
+        2124.209,
+        2184.955,
+        2100.663
+      ]
+    },
+    {
+      "step": "predict-ai-down",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 4147.9,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job ce704ab9-1b29-46a0-9b14-6da3c4b6ea3a, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b119c67159db58170abe68435ccf085"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict-ai-down",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 4172.1,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job 2682e933-6ad3-4c12-ae7b-46041d1473d8, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b119c6c4ab167ec3f3ce8908d30cdd8"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict-ai-down",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 4112.6,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job ba0ffcc4-7c94-46bb-92b2-3c7c7b7045f6, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b119c70cc43035e427e74c5874527df"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict-ai-down",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 4102.3,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job b605bb4a-48be-4127-8898-8b593acccdeb, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b119c747587deac62595461b95d73c2"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict-ai-down",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 4191.4,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job 4defa2fe-08e4-4357-9ceb-9f2071cbd267, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b119c787b79b73f4eb4145c377db48d"
+      },
+      "note": ""
+    },
+    {
+      "step": "predict-ai-down",
+      "method": "POST",
+      "url": "/api/predictions",
+      "status": 503,
+      "ms": 152.6,
+      "body": {
+        "type": "https://medvision.smart/errors/ai-unavailable",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Service d'IA indisponible, réessayez (job 766bbd46-804f-4dbd-ac52-cfe8cb03046f, AI_UNAVAILABLE)",
+        "instance": "/api/predictions",
+        "traceId": "6b119c7c4617fd007d19bf5d071fd9f0"
+      },
+      "note": ""
+    },
+    {
+      "step": "retry",
+      "method": "POST",
+      "url": "/api/predictions/766bbd46-804f-4dbd-ac52-cfe8cb03046f/retry",
+      "status": 401,
+      "ms": 47.7,
+      "body": "",
+      "note": ""
+    }
+  ]
+}

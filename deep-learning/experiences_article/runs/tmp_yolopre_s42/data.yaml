@@ -1,0 +1,5 @@
+names:
+  0: lesion
+path: C:\Users\asus\Desktop\projet jee-deeplearning\deep-learning\experiences_article\runs\tmp_yolopre_s42
+train: images/train
+val: images/val

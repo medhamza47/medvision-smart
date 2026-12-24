@@ -1,0 +1,39 @@
+@startuml uc_mask_review
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+title mask-review-service — Cas d'utilisation
+actor "Radiologue" as RAD
+actor "Data scientist" as DS
+actor "Administrateur" as ADM
+actor "RabbitMQ\n(segmentation.completed)" as MQ <<système>>
+rectangle "mask-review-service" {
+  usecase "Créer une tâche de revue\n(priorité selon désaccord)" as A
+  usecase "Consulter la file de revue" as B
+  usecase "Prendre en charge une tâche" as C
+  usecase "Libérer une tâche" as C2
+  usecase "Comparer les deux masques" as D
+  usecase "Statuer sur un masque" as E
+  usecase "Valider un masque" as E1
+  usecase "Corriger un masque\n(pinceau / gomme)" as E2
+  usecase "Rejeter les masques" as E3
+  usecase "Consulter l'historique (audit)" as F
+  usecase "Statistiques d'accord\nhumain / modèle" as G
+}
+MQ --> A
+RAD --> B
+RAD --> C
+RAD --> C2
+RAD --> D
+RAD --> E
+RAD --> F
+DS --> F
+DS --> G
+ADM --> G
+E ..> C : <<include>>
+E ..> D : <<include>>
+E1 --|> E
+E2 --|> E
+E3 --|> E
+@enduml

@@ -1,0 +1,32 @@
+medvision:
+  ai:
+    base-url: ${AI_URL:http://ai-inference:8000}
+    api-key: ${AI_API_KEY:change-me}
+    models: [unet, unetpp]
+resilience4j:
+  circuitbreaker:
+    instances:
+      aiInference:
+        sliding-window-size: 20
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 2
+  # Délai maximal d'un appel à l'IA (par défaut 1 s dans Spring Cloud CircuitBreaker : trop court sur CPU)
+  timelimiter:
+    instances:
+      aiInference:
+        timeout-duration: 10s
+        cancel-running-future: true
+  # Cloisonnement (conception Sprint 1) : au plus 4 appels simultanés à l'IA ; les suivants attendent jusqu'à 10 s.
+  bulkhead:
+    instances:
+      aiInference:
+        max-concurrent-calls: 4
+        max-wait-duration: 10s
+spring:
+  cloud:
+    circuitbreaker:
+      resilience4j:
+        # Bulkhead sémaphore (thread appelant) au lieu du pool de threads par défaut de Spring Cloud CircuitBreaker
+        enableSemaphoreDefaultBulkhead: true

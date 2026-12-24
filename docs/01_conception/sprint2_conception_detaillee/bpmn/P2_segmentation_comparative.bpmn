@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Defs_P2" targetNamespace="http://medvision.smart/bpmn" exporter="generer_bpmn.py" exporterVersion="1.0">
+  <bpmn:collaboration id="Collab_P2">
+    <bpmn:participant id="Pool_P2" name="P2 — Segmentation comparative U-Net / U-Net++" processRef="Proc_P2" />
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_P2" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_P2">
+      <bpmn:lane id="Lane_P2_0" name="Opérateur (medvision-web)">
+        <bpmn:flowNodeRef>P2_start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P2_ask</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P2_ko</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P2_show</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_P2_1" name="segmentation-service">
+        <bpmn:flowNodeRef>P2_job</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P2_gw_ok</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P2_req</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P2_gw_ai</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P2_fail</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P2_store</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P2_done</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_P2_2" name="exam-image-service">
+        <bpmn:flowNodeRef>P2_loc</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P2_status1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P2_failend</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P2_status2</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_P2_3" name="ai-inference (FastAPI)">
+        <bpmn:flowNodeRef>P2_pred</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_P2_4" name="mask-review-service">
+        <bpmn:flowNodeRef>P2_task</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P2_end</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="P2_start" name="Demande de segmentation">
+      <bpmn:outgoing>Flow_P2_0</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="P2_ask" name="Choisir U-Net + U-Net++">
+      <bpmn:incoming>Flow_P2_0</bpmn:incoming>
+      <bpmn:outgoing>Flow_P2_1</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="P2_job" name="Créer le job (RUNNING)">
+      <bpmn:incoming>Flow_P2_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_P2_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="P2_loc" name="Fournir l'emplacement de l'image (Feign)">
+      <bpmn:incoming>Flow_P2_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_P2_3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="P2_gw_ok" name="Examen segmentable ?">
+      <bpmn:incoming>Flow_P2_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_P2_4</bpmn:outgoing>
+      <bpmn:outgoing>Flow_P2_5</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="P2_ko" name="Refus 404 / 409">
+      <bpmn:incoming>Flow_P2_4</bpmn:incoming>
+      <bpmn:errorEventDefinition id="Err_P2_ko" />
+    </bpmn:endEvent>
+    <bpmn:intermediateThrowEvent id="P2_req" name="segmentation.requested">
+      <bpmn:incoming>Flow_P2_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_P2_6</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Msg_P2_req" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:serviceTask id="P2_status1" name="Statut SEGMENTING">
+      <bpmn:incoming>Flow_P2_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_P2_7</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="P2_pred" name="Prédire U-Net puis U-Net++ (prétraitement figé)">
+      <bpmn:incoming>Flow_P2_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_P2_8</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="P2_gw_ai" name="IA disponible ?">
+      <bpmn:incoming>Flow_P2_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_P2_9</bpmn:outgoing>
+      <bpmn:outgoing>Flow_P2_11</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="P2_fail" name="Job FAILED + segmentation.failed">
+      <bpmn:incoming>Flow_P2_9</bpmn:incoming>
+      <bpmn:outgoing>Flow_P2_10</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="P2_failend" name="Statut restauré, relance possible">
+      <bpmn:incoming>Flow_P2_10</bpmn:incoming>
+      <bpmn:errorEventDefinition id="Err_P2_failend" />
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="P2_store" name="Stocker masques + métriques (Dice, IoU, Dice inter-modèles)">
+      <bpmn:incoming>Flow_P2_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_P2_12</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:intermediateThrowEvent id="P2_done" name="segmentation.completed">
+      <bpmn:incoming>Flow_P2_12</bpmn:incoming>
+      <bpmn:outgoing>Flow_P2_13</bpmn:outgoing>
+      <bpmn:outgoing>Flow_P2_14</bpmn:outgoing>
+      <bpmn:outgoing>Flow_P2_15</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Msg_P2_done" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:userTask id="P2_show" name="Afficher les deux masques">
+      <bpmn:incoming>Flow_P2_13</bpmn:incoming>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="P2_task" name="Créer la tâche de revue (priorité)">
+      <bpmn:incoming>Flow_P2_14</bpmn:incoming>
+      <bpmn:outgoing>Flow_P2_16</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="P2_status2" name="Statut SEGMENTED → IN_REVIEW">
+      <bpmn:incoming>Flow_P2_15</bpmn:incoming>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="P2_end" name="En attente de revue (P3)">
+      <bpmn:incoming>Flow_P2_16</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_P2_0" sourceRef="P2_start" targetRef="P2_ask" />
+    <bpmn:sequenceFlow id="Flow_P2_1" sourceRef="P2_ask" targetRef="P2_job" />
+    <bpmn:sequenceFlow id="Flow_P2_2" sourceRef="P2_job" targetRef="P2_loc" />
+    <bpmn:sequenceFlow id="Flow_P2_3" sourceRef="P2_loc" targetRef="P2_gw_ok" />
+    <bpmn:sequenceFlow id="Flow_P2_4" name="non" sourceRef="P2_gw_ok" targetRef="P2_ko" />
+    <bpmn:sequenceFlow id="Flow_P2_5" name="oui" sourceRef="P2_gw_ok" targetRef="P2_req" />
+    <bpmn:sequenceFlow id="Flow_P2_6" sourceRef="P2_req" targetRef="P2_status1" />
+    <bpmn:sequenceFlow id="Flow_P2_7" sourceRef="P2_status1" targetRef="P2_pred" />
+    <bpmn:sequenceFlow id="Flow_P2_8" sourceRef="P2_pred" targetRef="P2_gw_ai" />
+    <bpmn:sequenceFlow id="Flow_P2_9" name="non" sourceRef="P2_gw_ai" targetRef="P2_fail" />
+    <bpmn:sequenceFlow id="Flow_P2_10" sourceRef="P2_fail" targetRef="P2_failend" />
+    <bpmn:sequenceFlow id="Flow_P2_11" name="oui" sourceRef="P2_gw_ai" targetRef="P2_store" />
+    <bpmn:sequenceFlow id="Flow_P2_12" sourceRef="P2_store" targetRef="P2_done" />
+    <bpmn:sequenceFlow id="Flow_P2_13" sourceRef="P2_done" targetRef="P2_show" />
+    <bpmn:sequenceFlow id="Flow_P2_14" sourceRef="P2_done" targetRef="P2_task" />
+    <bpmn:sequenceFlow id="Flow_P2_15" sourceRef="P2_done" targetRef="P2_status2" />
+    <bpmn:sequenceFlow id="Flow_P2_16" sourceRef="P2_task" targetRef="P2_end" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_P2">
+    <bpmndi:BPMNPlane id="Plane_P2" bpmnElement="Collab_P2">
+      <bpmndi:BPMNShape id="Pool_P2_di" bpmnElement="Pool_P2" isHorizontal="true">
+        <dc:Bounds x="120" y="40" width="2275" height="750" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_P2_0_di" bpmnElement="Lane_P2_0" isHorizontal="true">
+        <dc:Bounds x="150" y="40" width="2245" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_P2_1_di" bpmnElement="Lane_P2_1" isHorizontal="true">
+        <dc:Bounds x="150" y="190" width="2245" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_P2_2_di" bpmnElement="Lane_P2_2" isHorizontal="true">
+        <dc:Bounds x="150" y="340" width="2245" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_P2_3_di" bpmnElement="Lane_P2_3" isHorizontal="true">
+        <dc:Bounds x="150" y="490" width="2245" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_P2_4_di" bpmnElement="Lane_P2_4" isHorizontal="true">
+        <dc:Bounds x="150" y="640" width="2245" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_start_di" bpmnElement="P2_start">
+        <dc:Bounds x="192" y="97" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="162" y="137" width="96" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_ask_di" bpmnElement="P2_ask">
+        <dc:Bounds x="315" y="75" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_job_di" bpmnElement="P2_job">
+        <dc:Bounds x="480" y="225" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_loc_di" bpmnElement="P2_loc">
+        <dc:Bounds x="645" y="375" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_gw_ok_di" bpmnElement="P2_gw_ok" isMarkerVisible="true">
+        <dc:Bounds x="845" y="240" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="815" y="294" width="110" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_ko_di" bpmnElement="P2_ko">
+        <dc:Bounds x="1017" y="97" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="987" y="137" width="96" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_req_di" bpmnElement="P2_req">
+        <dc:Bounds x="1017" y="247" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="987" y="287" width="96" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_status1_di" bpmnElement="P2_status1">
+        <dc:Bounds x="1140" y="375" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_pred_di" bpmnElement="P2_pred">
+        <dc:Bounds x="1140" y="525" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_gw_ai_di" bpmnElement="P2_gw_ai" isMarkerVisible="true">
+        <dc:Bounds x="1340" y="240" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1310" y="294" width="110" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_fail_di" bpmnElement="P2_fail">
+        <dc:Bounds x="1470" y="225" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_failend_di" bpmnElement="P2_failend">
+        <dc:Bounds x="1677" y="397" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1647" y="437" width="96" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_store_di" bpmnElement="P2_store">
+        <dc:Bounds x="1635" y="225" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_done_di" bpmnElement="P2_done">
+        <dc:Bounds x="1842" y="247" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1812" y="287" width="96" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_show_di" bpmnElement="P2_show">
+        <dc:Bounds x="1965" y="75" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_task_di" bpmnElement="P2_task">
+        <dc:Bounds x="1965" y="675" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_status2_di" bpmnElement="P2_status2">
+        <dc:Bounds x="1965" y="375" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P2_end_di" bpmnElement="P2_end">
+        <dc:Bounds x="2172" y="697" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2142" y="737" width="96" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_P2_0_di" bpmnElement="Flow_P2_0">
+        <di:waypoint x="228" y="115" />
+        <di:waypoint x="315" y="115" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_1_di" bpmnElement="Flow_P2_1">
+        <di:waypoint x="435" y="115" />
+        <di:waypoint x="458" y="115" />
+        <di:waypoint x="458" y="265" />
+        <di:waypoint x="480" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_2_di" bpmnElement="Flow_P2_2">
+        <di:waypoint x="600" y="265" />
+        <di:waypoint x="622" y="265" />
+        <di:waypoint x="622" y="415" />
+        <di:waypoint x="645" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_3_di" bpmnElement="Flow_P2_3">
+        <di:waypoint x="765" y="415" />
+        <di:waypoint x="805" y="415" />
+        <di:waypoint x="805" y="265" />
+        <di:waypoint x="845" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_4_di" bpmnElement="Flow_P2_4">
+        <di:waypoint x="870" y="240" />
+        <di:waypoint x="870" y="115" />
+        <di:waypoint x="1017" y="115" />
+        <bpmndi:BPMNLabel><dc:Bounds x="876" y="218" width="70" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_5_di" bpmnElement="Flow_P2_5">
+        <di:waypoint x="895" y="265" />
+        <di:waypoint x="1017" y="265" />
+        <bpmndi:BPMNLabel><dc:Bounds x="901" y="243" width="70" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_6_di" bpmnElement="Flow_P2_6">
+        <di:waypoint x="1053" y="265" />
+        <di:waypoint x="1096" y="265" />
+        <di:waypoint x="1096" y="415" />
+        <di:waypoint x="1140" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_7_di" bpmnElement="Flow_P2_7">
+        <di:waypoint x="1200" y="455" />
+        <di:waypoint x="1200" y="525" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_8_di" bpmnElement="Flow_P2_8">
+        <di:waypoint x="1260" y="565" />
+        <di:waypoint x="1300" y="565" />
+        <di:waypoint x="1300" y="265" />
+        <di:waypoint x="1340" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_9_di" bpmnElement="Flow_P2_9">
+        <di:waypoint x="1390" y="265" />
+        <di:waypoint x="1470" y="265" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1396" y="243" width="70" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_10_di" bpmnElement="Flow_P2_10">
+        <di:waypoint x="1590" y="265" />
+        <di:waypoint x="1634" y="265" />
+        <di:waypoint x="1634" y="415" />
+        <di:waypoint x="1677" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_11_di" bpmnElement="Flow_P2_11">
+        <di:waypoint x="1390" y="265" />
+        <di:waypoint x="1635" y="265" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1396" y="243" width="70" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_12_di" bpmnElement="Flow_P2_12">
+        <di:waypoint x="1755" y="265" />
+        <di:waypoint x="1842" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_13_di" bpmnElement="Flow_P2_13">
+        <di:waypoint x="1878" y="265" />
+        <di:waypoint x="1922" y="265" />
+        <di:waypoint x="1922" y="115" />
+        <di:waypoint x="1965" y="115" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_14_di" bpmnElement="Flow_P2_14">
+        <di:waypoint x="1878" y="265" />
+        <di:waypoint x="1922" y="265" />
+        <di:waypoint x="1922" y="715" />
+        <di:waypoint x="1965" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_15_di" bpmnElement="Flow_P2_15">
+        <di:waypoint x="1878" y="265" />
+        <di:waypoint x="1922" y="265" />
+        <di:waypoint x="1922" y="415" />
+        <di:waypoint x="1965" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_P2_16_di" bpmnElement="Flow_P2_16">
+        <di:waypoint x="2085" y="715" />
+        <di:waypoint x="2172" y="715" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

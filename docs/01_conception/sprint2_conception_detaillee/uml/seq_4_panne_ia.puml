@@ -1,0 +1,35 @@
+@startuml seq_4_panne_ia
+' SD4 — Résilience : ai-inference indisponible (circuit breaker)
+skinparam shadowing false
+skinparam defaultFontName Arial
+autonumber
+title SD4 — Panne d'ai-inference et disjoncteur
+participant "medvision-web" as WEB
+participant "segmentation-service" as SEG
+participant "Resilience4j\nCircuitBreaker" as CB
+participant "ai-inference" as AI
+database "segmentation_db" as DB
+queue "RabbitMQ" as MQ
+participant "exam-image-service" as EX
+
+WEB -> SEG : POST /api/predictions
+SEG -> CB : predict(UNET)
+alt disjoncteur FERMÉ
+  CB -> AI : POST /predict
+  AI --x CB : timeout 5 s / erreur 5xx
+  CB -> CB : enregistrer l'échec\n(taux ≥ 50 % sur 20 appels ⇒ OUVERT)
+else disjoncteur OUVERT (30 s)
+  CB -> CB : court-circuit immédiat\n(CallNotPermittedException)
+end
+CB --> SEG : fallback()
+SEG -> DB : UPDATE job FAILED (AI_UNAVAILABLE)\n+ outbox(segmentation.failed)
+SEG --> WEB : 503 ProblemDetail « Service d'IA indisponible, réessayez »
+SEG -> MQ : publish segmentation.failed
+MQ -) EX : restaurer le statut précédent
+... après 30 s : disjoncteur DEMI-OUVERT ...
+WEB -> SEG : POST /api/predictions/{id}/retry
+SEG -> CB : predict(UNET)
+CB -> AI : appel d'essai
+AI --> CB : 200 OK
+CB -> CB : FERMÉ
+@enduml

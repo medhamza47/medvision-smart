@@ -1,0 +1,147 @@
+% =====================================================================
+%  Rapport de projet — MedVision Smart (SAI-3)
+%  Deep Learning + JEE (architecture microservices Spring Boot)
+%  Compilation : pdflatex main.tex ; biber main ; pdflatex main.tex ×2
+%  (ou Overleaf : importer TOUT le dossier docs/02_livrables/rapport, compilateur pdfLaTeX)
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,backgrounds}
+\usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
+\addbibresource{references.bib}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{mvbleu}{HTML}{16374A}
+\definecolor{mvvert}{HTML}{2E7D4F}
+\definecolor{mvorange}{HTML}{E08A1E}
+\definecolor{mvgris}{HTML}{F2F4F5}
+
+\lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,backgroundcolor=\color{mvgris},
+        columns=fullflexible,keepspaces=true,showstringspaces=false}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small MedVision Smart --- SAI-3}
+\fancyhead[R]{\small\leftmark}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{15pt}
+
+% ---------- Résultats générés par deep-learning/exporter_resultats.py
+\IfFileExists{resultats_auto.tex}{\input{resultats_auto.tex}}{}   % notebook de l'étape 1 (exporter_resultats.py)
+\IfFileExists{results_en.tex}{\input{results_en.tex}}{}           % campagne GPU (medvision_research/analyze.py)
+\input{resultats_placeholders.tex}                                % valeurs de repli en rouge tant que les calculs manquent
+\newcommand{\fig}[2]{\IfFileExists{figures/#1.pdf}{\includegraphics[width=#2]{figures/#1.pdf}}{\fbox{\parbox[c][2.4cm][c]{#2}{\centering\small figures/#1.pdf (analyze.py)}}}}
+
+% ---------- Figure tolérante : affiche un cadre si l'image n'est pas encore générée
+\newcommand{\imageouCadre}[3]{%
+  \IfFileExists{#1}{\includegraphics[width=#2]{#1}}{%
+    \fbox{\parbox[c][3.2cm][c]{#2}{\centering\small Image à générer :\\ \texttt{\detokenize{#1}}\\[2pt] #3}}}}
+
+% ---------- À personnaliser
+\newcommand{\etudiantA}{Prénom NOM (étudiant 1)}
+\newcommand{\etudiantB}{Prénom NOM (étudiant 2)}
+\newcommand{\encadrants}{Pr.~LACHGAR \quad Pr.~OUDGHIRI}
+\newcommand{\etablissement}{[Nom de l'établissement] --- Filière IIR, 5\textsuperscript{e} année}
+\newcommand{\annee}{2026--2027}
+
+\begin{document}
+
+% ============================== PAGE DE GARDE
+\begin{titlepage}
+  \centering
+  {\large \etablissement\par}
+  \vspace{1.2cm}
+  {\large Projet de fin de module --- Deep Learning \& JEE (Microservices)\par}
+  \vspace{2cm}
+  {\color{mvbleu}\rule{\linewidth}{1pt}\par\vspace{0.4cm}
+  {\Huge\bfseries MedVision Smart\par}
+  \vspace{0.3cm}
+  {\Large Segmentation intelligente de lésions sur échographies mammaires :\\
+  comparaison U-Net / U-Net++ et plateforme microservices avec contrôle humain\par}
+  \vspace{0.4cm}\rule{\linewidth}{1pt}\par}
+  \vspace{2cm}
+  {\large Réalisé par :\par}
+  {\large\bfseries \etudiantA\\ \etudiantB\par}
+  \vspace{1.2cm}
+  {\large Encadré par :\par}
+  {\large\bfseries \encadrants\par}
+  \vfill
+  {\large Sujet SAI-3 --- Catalogue SmartAI Systems IIR5\par}
+  {\large Année universitaire \annee\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+Nous remercions nos encadrants, \encadrants, pour la qualité du sujet proposé, la clarté du catalogue de projets et leurs conseils tout au long des sprints. Nous remercions également les auteurs du jeu de données BUSI, mis à disposition de la communauté scientifique.
+
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+Ce projet porte sur la segmentation des lésions mammaires dans les échographies du jeu public BUSI et sur son intégration dans une plateforme microservices avec contrôle humain. Une première comparaison de six méthodes (Otsu, forêt aléatoire, encodeur-décodeur sans connexions de saut, U-Net, U-Net++, YOLO-seg) a été réalisée ; un audit a ensuite montré que 29 des 78 images de test avaient un quasi-doublon dans l'entraînement. Le protocole révisé regroupe les quasi-doublons par un graphe d'empreintes perceptuelles et de corrélations, conserve les proportions des images, calcule toutes les métriques à la taille d'origine, règle tous les seuils sur la validation et répète les expériences avec trois graines. Nous proposons ARA-U-Net++, qui combine une perte de Tversky adaptative à la taille de la lésion, un \emph{hard negative mining} sur les images normales et une branche auxiliaire de présence de lésion, afin de réduire les fausses alarmes sans perdre les petites lésions ; son apport est évalué par une ablation en sept configurations. La partie JEE implémente l'architecture conçue (sept modules Spring Boot, service FastAPI, interface React, Keycloak, RabbitMQ, MinIO, observabilité), validée par 24 tests unitaires, un test d'équivalence entre l'API et le protocole de recherche et 41 contrôles de bout en bout.
+
+\medskip\noindent\textbf{Mots-clés :} segmentation biomédicale, U-Net, U-Net++, échographie mammaire, BUSI, microservices, Spring Boot, Spring Cloud, FastAPI, RabbitMQ.
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+This project addresses breast-lesion segmentation in ultrasound (public BUSI dataset) and its integration into a microservice platform with human review. After a first comparison of six methods, an audit showed that 29 of 78 test images had a near-duplicate in training. The revised protocol groups near-duplicates, preserves aspect ratio, evaluates at original resolution, tunes every threshold on validation and repeats experiments over three seeds. We propose ARA-U-Net++ (size-adaptive Tversky loss, hard-negative mining on normal images, auxiliary lesion-presence head) to reduce false alarms without losing small lesions, evaluated by a seven-configuration ablation. The Spring Boot / FastAPI platform passes 24 unit tests, an API-equivalence test and 41 end-to-end checks.
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\chapter*{Liste des abréviations}
+\addcontentsline{toc}{chapter}{Liste des abréviations}
+\begin{tabular}{@{}ll@{}}
+API & Application Programming Interface \\
+BPMN & Business Process Model and Notation \\
+BUSI & Breast Ultrasound Images (jeu de données) \\
+CNN & Convolutional Neural Network \\
+DDD & Domain-Driven Design \\
+DLQ & Dead-Letter Queue \\
+DTO & Data Transfer Object \\
+IoU & Intersection over Union \\
+JWT & JSON Web Token \\
+mAP & mean Average Precision \\
+OIDC & OpenID Connect \\
+RF & Random Forest \\
+UML & Unified Modeling Language \\
+\end{tabular}
+
+\cleardoublepage
+\pagenumbering{arabic}
+
+\input{chapitres/01_introduction}
+\input{chapitres/02_contexte}
+\input{chapitres/03_etat_art}
+\input{chapitres/04_deep_learning}
+\input{chapitres/05_architecture}
+\input{chapitres/06_conception}
+\input{chapitres/07_integration}
+\input{chapitres/075_validation}
+\input{chapitres/08_conclusion}
+
+\printbibliography[heading=bibintoc,title={Bibliographie}]
+
+\appendix
+\input{chapitres/annexes}
+
+\end{document}

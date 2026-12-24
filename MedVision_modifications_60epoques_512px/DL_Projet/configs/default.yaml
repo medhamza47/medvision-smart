@@ -1,0 +1,69 @@
+project:
+  name: MedVision Smart
+  seeds: [42, 123, 2026]
+  default_seed: 42
+  output_dir: outputs
+  data_dir: data/BUSI
+
+data:
+  n_splits: 10
+  val_fold: 0
+  test_fold: 1
+  split_seed: 42
+  hash_size: 8
+  phash_hamming_threshold: 8
+  dhash_hamming_threshold: 8
+  resolutions: [96, 128, 256, 512]
+  main_resolution: 512
+
+training:
+  max_epochs: 60
+  patience: 12
+  lr: 0.001
+  min_lr: 0.00001
+  weight_decay: 0.0001
+  effective_batch_size: 16
+  amp: true
+  num_workers: 0
+  grad_clip: 1.0
+  # Batch size physique selon résolution (adapté RTX 3050 Ti 4 Go VRAM;
+  # grad_accum = effective_batch_size // physical_batch_size)
+  batch_by_resolution:
+    96: 16
+    128: 16
+    256: 8
+    512: 2
+
+models:
+  base_channels_fair: 16
+  base_channels_large: 32
+  pretrained_encoder: resnet34
+  pretrained_weights: imagenet
+
+losses:
+  tversky_pairs:
+    - [0.5, 0.5]
+    - [0.7, 0.3]
+    - [0.3, 0.7]
+  focal_alpha: 0.25
+  focal_gamma: 2.0
+  focal_tversky_gamma: 1.33
+
+ara:
+  tau_default: 0.05
+  tau_grid: [0.02, 0.05, 0.10]
+  hnm_ratio_default: 0.05
+  hnm_ratio_grid: [0.01, 0.05, 0.10, 1.00]
+  lambda_hn_default: 1.0
+  mu_cls_default: 0.3
+  lambda_mu_pairs:
+    - [0.5, 0.2]
+    - [1.0, 0.3]
+    - [1.5, 0.3]
+    - [1.0, 0.5]
+
+evaluation:
+  bootstrap_samples: 2000
+  missed_lesion_recall_thresh: 0.10
+  threshold_grid: [0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80]
+  min_cc_area_grid: [0, 10, 25, 50, 100, 200, 400]

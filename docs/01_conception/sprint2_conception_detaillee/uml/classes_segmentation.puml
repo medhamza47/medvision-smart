@@ -1,0 +1,70 @@
+@startuml classes_segmentation
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+title segmentation-service — Diagramme de classes (segmentation_db)
+
+enum JobStatus { PENDING\nRUNNING\nCOMPLETED\nPARTIAL\nFAILED }
+enum JobTrigger { MANUAL\nAUTO }
+enum ModelName { UNET\nUNETPP }
+
+class SegmentationJob <<Entity>> {
+  - id : UUID
+  - examId : UUID  «réf. logique»
+  - requestedModels : Set<ModelName>
+  - status : JobStatus
+  - trigger : JobTrigger
+  - requestedBy : String
+  - interModelDice : Double [0..1]
+  - errorCode : String [0..1]
+  - errorMessage : String [0..1]
+  - traceId : String
+  - createdAt : Instant
+  - startedAt : Instant [0..1]
+  - completedAt : Instant [0..1]
+  + start() : void
+  + complete() : void
+  + fail(code : String, msg : String) : void
+}
+class SegmentationResult <<Entity>> {
+  - id : UUID
+  - modelName : ModelName
+  - modelVersion : String
+  - threshold : double
+  - maskObjectKey : String
+  - latencyMs : double
+  - lesionAreaPx : int
+  - lesionRatio : double
+  - meanConfidence : double
+  - componentCount : int
+  - diceVsReference : Double [0..1]
+  - iouVsReference : Double [0..1]
+  - createdAt : Instant
+}
+class ModelFeedbackStat <<Entity>> {
+  - modelName : ModelName  «PK»
+  - modelVersion : String  «PK»
+  - validatedCount : long
+  - correctedCount : long
+  - rejectedCount : long
+  - updatedAt : Instant
+  + acceptanceRate() : double
+}
+class MaskMetricsService <<Service>> {
+  + dice(a : BinaryMask, b : BinaryMask) : double
+  + iou(a : BinaryMask, b : BinaryMask) : double
+  + lesionRatio(m : BinaryMask) : double
+  + components(m : BinaryMask) : int
+}
+SegmentationJob "1" *-- "0..2" SegmentationResult : results
+SegmentationJob ..> JobStatus
+SegmentationJob ..> JobTrigger
+SegmentationResult ..> ModelName
+ModelFeedbackStat ..> ModelName
+MaskMetricsService ..> SegmentationResult : calcule
+note right of SegmentationResult
+  unique (job_id, model_name)
+  model_version historisé (A1.5)
+end note
+@enduml

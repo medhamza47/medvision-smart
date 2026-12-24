@@ -1,0 +1,72 @@
+@startuml architecture_interne
+' Architecture interne type d'un microservice (T2.14) — exemple segmentation-service
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+title Architecture interne — segmentation-service (identique pour les 3 services)
+
+package "web" {
+  class PredictionController <<RestController>>
+  class ModelController <<RestController>>
+  class GlobalExceptionHandler <<RestControllerAdvice>>
+}
+package "dto" {
+  class PredictionRequest <<record>>
+  class PredictionResponse <<record>>
+  class ModelInfo <<record>>
+}
+package "mapper" {
+  interface PredictionMapper <<MapStruct>>
+}
+package "service" {
+  interface SegmentationService
+  class SegmentationServiceImpl <<Service>>
+  class MaskMetricsService <<Service>>
+  class ModelCatalogService <<Service>>
+}
+package "repository" {
+  interface SegmentationJobRepository <<JpaRepository>>
+  interface SegmentationResultRepository <<JpaRepository>>
+}
+package "entity" {
+  class SegmentationJob <<Entity>>
+  class SegmentationResult <<Entity>>
+}
+package "client" {
+  interface ExamClient <<FeignClient>>
+  class AiInferenceClient <<RestClient + CircuitBreaker>>
+  class MinioStorageClient
+}
+package "messaging" {
+  class OutboxEventWriter
+  class OutboxRelay <<Scheduled>>
+  class ExamImportedListener <<RabbitListener>>
+  class ReviewCompletedListener <<RabbitListener>>
+}
+package "config" {
+  class SecurityConfig
+  class RabbitConfig
+  class MinioConfig
+}
+
+PredictionController --> SegmentationService
+PredictionController ..> PredictionRequest
+PredictionController ..> PredictionResponse
+SegmentationServiceImpl ..|> SegmentationService
+SegmentationServiceImpl --> SegmentationJobRepository
+SegmentationServiceImpl --> SegmentationResultRepository
+SegmentationServiceImpl --> MaskMetricsService
+SegmentationServiceImpl --> ExamClient
+SegmentationServiceImpl --> AiInferenceClient
+SegmentationServiceImpl --> MinioStorageClient
+SegmentationServiceImpl --> OutboxEventWriter
+SegmentationServiceImpl --> PredictionMapper
+PredictionMapper ..> SegmentationJob
+PredictionMapper ..> PredictionResponse
+SegmentationJobRepository ..> SegmentationJob
+SegmentationResultRepository ..> SegmentationResult
+ExamImportedListener --> SegmentationService
+ModelController --> ModelCatalogService
+ModelCatalogService --> AiInferenceClient
+@enduml

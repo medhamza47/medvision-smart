@@ -1,0 +1,17 @@
+=== smpunet_r18pre_s42 (smpunet_r18pre, seed 42, 128px) ===
+hp={'lr': 0.0003, 'loss': 'bce_dice', 'encoder': 'resnet18', 'pretrained': True} params=14328209
+  epoch   1 train 1.4065 val 1.5262 dice 0.4214
+  epoch   2 train 1.0602 val 1.0036 dice 0.6087
+  epoch   3 train 0.8885 val 0.8511 dice 0.6530
+  epoch   4 train 0.7642 val 0.7775 dice 0.6123
+  epoch   5 train 0.6760 val 0.7247 dice 0.6920
+  epoch   6 train 0.5834 val 0.6740 dice 0.6867
+  epoch   7 train 0.5393 val 0.6827 dice 0.6657
+  epoch   8 train 0.5034 val 0.5860 dice 0.7163
+  epoch   9 train 0.4677 val 0.6134 dice 0.6940
+  epoch  10 train 0.4507 val 0.6224 dice 0.6269
+  epoch  11 train 0.4323 val 0.6519 dice 0.6467
+  epoch  12 train 0.4162 val 0.5771 dice 0.6840
+  epoch  13 train 0.4101 val 0.6021 dice 0.6674
+  epoch  14 train 0.3933 val 0.6008 dice 0.6707
+OK smpunet_r18pre_s42 : val Dice 0.7163, train 1721s

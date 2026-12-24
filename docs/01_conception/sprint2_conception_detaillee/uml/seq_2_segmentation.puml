@@ -1,0 +1,45 @@
+@startuml seq_2_segmentation
+' SD2 — Segmentation comparative (UC5)
+skinparam shadowing false
+skinparam defaultFontName Arial
+autonumber
+title SD2 — Segmentation comparative U-Net / U-Net++
+actor "Opérateur" as OP
+participant "medvision-web" as WEB
+participant "api-gateway" as GW
+participant "segmentation-service" as SEG
+participant "exam-image-service" as EX
+participant "ai-inference\n(FastAPI)" as AI
+participant "MinIO" as S3
+database "segmentation_db" as DB
+queue "RabbitMQ" as MQ
+participant "mask-review-service" as REV
+
+OP -> WEB : « Segmenter (U-Net + U-Net++) »
+WEB -> GW : POST /api/predictions {examId, models}
+GW -> SEG : POST /api/predictions
+SEG -> EX : Feign GET /internal/exams/{id}/image-location
+EX --> SEG : {bucket, objectKey, referenceMaskKey?}
+SEG -> DB : INSERT segmentation_job (RUNNING)\n+ outbox(segmentation.requested)
+SEG -> S3 : getObject(image)
+loop pour chaque modèle ∈ {UNET, UNETPP}
+  SEG -> AI : POST /predict?model=… (X-API-Key)\n[CircuitBreaker + TimeLimiter 5 s]
+  AI -> AI : RGB → resize 128×128 → /255\n→ TorchScript → sigmoid → seuil 0,5
+  AI --> SEG : {mask_png, mean_prob, lesion_ratio,\nlatency_ms, version}
+  SEG -> S3 : putObject(masks/{jobId}/{model}.png)
+  SEG -> SEG : surface, composantes,\nDice/IoU vs référence (si dispo)
+end
+SEG -> SEG : Dice inter-modèles(UNET, UNETPP)
+group transaction
+  SEG -> DB : INSERT segmentation_result ×2\nUPDATE job COMPLETED
+  SEG -> DB : INSERT outbox(segmentation.completed)
+end
+SEG --> GW : 201 Created PredictionResponse
+GW --> WEB : résultats
+WEB --> OP : masques superposés + métriques
+SEG -> MQ : publish segmentation.requested, segmentation.completed
+MQ -) EX : segmentation.requested → statut SEGMENTING
+MQ -) REV : segmentation.completed
+REV -> REV : créer ReviewTask (TODO)\npriorité HIGH si Dice inter < 0,70
+MQ -) EX : segmentation.completed → SEGMENTED → IN_REVIEW
+@enduml

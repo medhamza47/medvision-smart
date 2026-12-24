@@ -1,0 +1,104 @@
+@startuml architecture_globale
+' MedVision Smart (SAI-3) — Architecture microservices globale (T1.13)
+' Rendu : extension VS Code "PlantUML" (Alt+D) ou https://www.plantuml.com/plantuml
+!pragma layout smetana
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam rectangle {
+  RoundCorner 12
+}
+left to right direction
+title MedVision Smart — Architecture microservices
+
+actor "Opérateur" as OP
+actor "Radiologue" as RAD
+actor "Data scientist" as DS
+actor "Administrateur" as ADM
+
+rectangle "Front-end" #E8EEF7 {
+  component "medvision-web\nReact + TypeScript + Konva\n:5173" as WEB
+}
+
+rectangle "Sécurité" #F3E8F7 {
+  component "Keycloak 26\nrealm medvision\n(OIDC, JWT, rôles)\n:8180" as KC
+}
+
+rectangle "Infrastructure Spring Cloud" #EEF4EE {
+  component "api-gateway\nSpring Cloud Gateway\nJWT · CORS · rate limit\n:8080" as GW
+  component "discovery-service\nEureka\n:8761" as EUR
+  component "config-service\nSpring Cloud Config\n:8888" as CFG
+}
+
+rectangle "Microservices métier (Spring Boot 3.5 · Java 21)" #E6F4EA {
+  component "exam-image-service\n:8081\nExamens, images,\nmasques de référence" as EX
+  component "segmentation-service\n:8082\nJobs, résultats,\nmétriques, modèles" as SEG
+  component "mask-review-service\n:8083\nRevue, décisions,\nhistorique" as REV
+}
+
+rectangle "IA (Python)" #FFF3E0 {
+  component "ai-inference\nFastAPI + PyTorch\nU-Net & U-Net++ (TorchScript)\npreprocessing.json\n:8000" as AI
+}
+
+rectangle "Données" #F5F5F5 {
+  database "exam_db\nPostgreSQL" as DB1
+  database "segmentation_db\nPostgreSQL" as DB2
+  database "review_db\nPostgreSQL" as DB3
+  storage "MinIO (S3)\nexam-images · reference-masks\nmasks · corrected-masks" as S3
+}
+
+queue "RabbitMQ\nexchange topic medvision.events\n+ DLX medvision.dlx" as MQ
+
+rectangle "Observabilité" #FDECEC {
+  component "Prometheus :9090" as PROM
+  component "Grafana :3000" as GRAF
+  component "Zipkin :9411" as ZIP
+}
+
+OP --> WEB
+RAD --> WEB
+DS --> WEB
+ADM --> WEB
+WEB --> KC : Authorization Code + PKCE
+WEB --> GW : HTTPS REST + Bearer JWT
+GW ..> KC : JWKS (validation)
+GW --> EX : /api/exams/**, /api/data/**
+GW --> SEG : /api/predictions/**, /api/models/**
+GW --> REV : /api/reviews/**
+
+SEG --> EX : OpenFeign\n(vérif. examen, emplacement image)
+REV --> SEG : OpenFeign\n(résultats, URL des masques)
+SEG --> AI : REST POST /predict\n(Resilience4j CB + timeout)
+
+EX --> DB1
+SEG --> DB2
+REV --> DB3
+EX --> S3
+SEG --> S3
+REV --> S3
+
+EX ..> MQ : publie exam.imported
+SEG ..> MQ : publie segmentation.requested/completed/failed
+REV ..> MQ : publie review.completed
+MQ ..> SEG : exam.imported, review.completed
+MQ ..> REV : segmentation.completed
+MQ ..> EX : segmentation.*, review.completed
+
+EX ..> EUR
+SEG ..> EUR
+REV ..> EUR
+GW ..> EUR
+EX ..> CFG
+SEG ..> CFG
+REV ..> CFG
+GW ..> CFG
+
+PROM ..> GW : /actuator/prometheus
+PROM ..> EX
+PROM ..> SEG
+PROM ..> REV
+PROM ..> AI : /metrics
+GRAF --> PROM
+GW ..> ZIP : traces
+SEG ..> ZIP
+@enduml

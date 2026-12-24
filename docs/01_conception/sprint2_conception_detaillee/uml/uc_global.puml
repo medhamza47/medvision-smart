@@ -1,0 +1,67 @@
+@startuml uc_global
+' Diagramme global des cas d'utilisation (T2.4)
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+title MedVision Smart — Cas d'utilisation globaux
+
+actor "Opérateur" as OP
+actor "Radiologue" as RAD
+actor "Data scientist" as DS
+actor "Administrateur" as ADM
+actor "ai-inference" as AI <<système>>
+actor "Keycloak" as KC <<système>>
+
+rectangle "Plateforme MedVision Smart" {
+  usecase "UC1 S'authentifier" as UC1
+  usecase "UC2 Importer un examen" as UC2
+  usecase "UC3 Importer un lot BUSI" as UC3
+  usecase "UC4 Consulter les examens" as UC4
+  usecase "UC5 Lancer une segmentation\ncomparative U-Net / U-Net++" as UC5
+  usecase "UC6 Consulter les résultats" as UC6
+  usecase "UC7 Consulter le catalogue\ndes modèles" as UC7
+  usecase "UC8 Consulter la file de revue" as UC8
+  usecase "UC9 Prendre en charge\nune revue" as UC9
+  usecase "UC10 Statuer sur un masque" as UC10
+  usecase "UC11 Corriger un masque" as UC11
+  usecase "UC12 Consulter l'historique" as UC12
+  usecase "UC13 Statistiques d'accord\nhumain / modèle" as UC13
+  usecase "UC14 Supprimer un examen" as UC14
+  usecase "UC15 Gérer utilisateurs et rôles" as UC15
+  usecase "UC16 Superviser la plateforme" as UC16
+}
+
+OP --> UC2
+OP --> UC4
+OP --> UC5
+OP --> UC6
+RAD --> UC4
+RAD --> UC5
+RAD --> UC6
+RAD --> UC8
+RAD --> UC9
+RAD --> UC10
+RAD --> UC12
+DS --> UC3
+DS --> UC6
+DS --> UC7
+DS --> UC12
+DS --> UC13
+ADM --> UC14
+ADM --> UC15
+ADM --> UC16
+ADM --> UC13
+
+UC5 --> AI
+UC1 --> KC
+UC15 --> KC
+
+UC2 ..> UC1 : <<include>>
+UC5 ..> UC1 : <<include>>
+UC10 ..> UC1 : <<include>>
+UC10 ..> UC9 : <<include>>
+UC11 ..> UC10 : <<extend>>\n(masque imparfait)
+UC6 ..> UC4 : <<include>>
+@enduml
