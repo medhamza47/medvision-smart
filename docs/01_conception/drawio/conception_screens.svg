@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1000" viewBox="0 0 1400 1000">
+<style>text{font-family:Arial,sans-serif;fill:#173042} .title{font-size:25px;font-weight:bold} .label{font-size:17px;font-weight:bold} .small{font-size:14px} .box{stroke:#52738c;stroke-width:2;rx:12} .line{stroke:#526b78;stroke-width:2;fill:none;marker-end:url(#arrow)}</style>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#526b78"/></marker></defs>
+<rect width="1400" height="1000" fill="#f7f9fb"/><text x="45" y="48" class="title">MedVision Smart — Conception draw.io</text>
+<rect x="40" y="75" width="640" height="410" fill="#fff" stroke="#9aaebb" rx="16"/><text x="65" y="110" class="title">1. Cas d'utilisation</text>
+<text x="72" y="190" class="label">Opérateur</text><text x="72" y="305" class="label">Radiologue</text><text x="72" y="420" class="label">Data scientist</text>
+<ellipse cx="300" cy="170" rx="110" ry="30" fill="#dae8fc" class="box"/><text x="235" y="176" class="small">S'authentifier</text>
+<ellipse cx="300" cy="250" rx="110" ry="30" fill="#dae8fc" class="box"/><text x="235" y="256" class="small">Importer examen</text>
+<ellipse cx="300" cy="330" rx="110" ry="30" fill="#d5e8d4" class="box"/><text x="235" y="336" class="small">Segmenter</text>
+<ellipse cx="500" cy="250" rx="115" ry="30" fill="#f8cecc" class="box"/><text x="425" y="256" class="small">Revoir le masque</text>
+<ellipse cx="500" cy="370" rx="115" ry="30" fill="#fff2cc" class="box"/><text x="425" y="376" class="small">Importer BUSI</text>
+<path d="M145 190 L190 190" class="line"/><path d="M145 305 L190 260" class="line"/><path d="M145 420 L190 370" class="line"/>
+<rect x="720" y="75" width="640" height="410" fill="#fff" stroke="#9aaebb" rx="16"/><text x="745" y="110" class="title">2. MCD</text>
+<rect x="760" y="170" width="170" height="120" fill="#dae8fc" class="box"/><text x="810" y="198" class="label">EXAMEN</text><text x="780" y="225" class="small">id, code</text><text x="780" y="247" class="small">status, source</text><text x="780" y="269" class="small">date acquisition</text>
+<rect x="1000" y="125" width="170" height="100" fill="#d5e8d4" class="box"/><text x="1038" y="153" class="label">IMAGE</text><text x="1020" y="180" class="small">objectKey, sha256</text><text x="1020" y="202" class="small">type, taille</text>
+<rect x="1000" y="290" width="170" height="100" fill="#fff2cc" class="box"/><text x="1020" y="318" class="label">HISTORIQUE</text><text x="1020" y="345" class="small">ancien / nouveau statut</text><text x="1020" y="367" class="small">raison, date</text>
+<rect x="1185" y="205" width="140" height="100" fill="#f8cecc" class="box"/><text x="1210" y="233" class="label">JOB</text><text x="1200" y="260" class="small">status, priorité</text><text x="1200" y="282" class="small">createdAt</text>
+<path d="M930 220 L1000 175" class="line"/><path d="M930 250 L1000 340" class="line"/><path d="M930 240 L1185 255" class="line"/>
+<rect x="40" y="520" width="640" height="410" fill="#fff" stroke="#9aaebb" rx="16"/><text x="65" y="555" class="title">3. Diagramme de classes</text>
+<rect x="80" y="625" width="175" height="150" fill="#dae8fc" class="box"/><text x="125" y="653" class="label">Exam</text><text x="95" y="680" class="small">id : UUID</text><text x="95" y="702" class="small">code : String</text><text x="95" y="724" class="small">status : Enum</text><text x="95" y="746" class="small">changeStatus()</text>
+<rect x="320" y="590" width="175" height="120" fill="#d5e8d4" class="box"/><text x="355" y="618" class="label">ExamImage</text><text x="335" y="645" class="small">objectKey</text><text x="335" y="667" class="small">contentType</text><text x="335" y="689" class="small">sizeBytes</text>
+<rect x="320" y="770" width="175" height="120" fill="#f8cecc" class="box"/><text x="345" y="798" class="label">SegmentationJob</text><text x="335" y="825" class="small">status, priority</text><text x="335" y="847" class="small">start(), complete()</text>
+<path d="M255 680 L320 650" class="line"/><path d="M255 730 L320 820" class="line"/>
+<rect x="720" y="520" width="640" height="410" fill="#fff" stroke="#9aaebb" rx="16"/><text x="745" y="555" class="title">4. Séquence — import d'un examen</text>
+<text x="780" y="610" class="label">Opérateur</text><text x="910" y="610" class="label">Web</text><text x="1030" y="610" class="label">Gateway</text><text x="1150" y="610" class="label">Service</text><text x="1270" y="610" class="label">DB/MinIO</text>
+<path d="M800 630 L800 875 M930 630 L930 875 M1050 630 L1050 875 M1180 630 L1180 875 M1300 630 L1300 875" stroke="#9aaebb" stroke-dasharray="6 5"/>
+<path d="M800 670 L930 670" class="line"/><text x="805" y="660" class="small">choisir image</text>
+<path d="M930 720 L1050 720" class="line"/><text x="935" y="710" class="small">POST /api/exams</text>
+<path d="M1050 770 L1180 770" class="line"/><text x="1055" y="760" class="small">routage JWT</text>
+<path d="M1180 820 L1300 820" class="line"/><text x="1185" y="810" class="small">stocker image + examen</text>
+<path d="M1180 870 L930 870" class="line"/><text x="980" y="860" class="small">201 Created</text>
+</svg>
